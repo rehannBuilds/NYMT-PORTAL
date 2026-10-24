@@ -1,0 +1,61 @@
+import { hashPassword, isValidEmail, normalizeEmail, randomId } from "@/lib/server/crypto";
+import { ensureBootstrapAdmin, mutateDb, toPublicUser } from "@/lib/server/db";
+import { checkRateLimit, issueVerification } from "@/lib/server/email";
+import { errorResponse, json } from "@/lib/server/http";
+
+export async function POST(request: Request) {
+  try {
+    await ensureBootstrapAdmin();
+    const body = await request.json();
+    const fullName = String(body.fullName || "").trim();
+    const company = String(body.company || "").trim();
+    const email = normalizeEmail(String(body.email || ""));
+    const password = String(body.password || "");
+
+    if (!fullName || !isValidEmail(email)) {
+      return json({ error: "Please enter a valid name and email address." }, 400);
+    }
+    if (password.length < 8) {
+      return json({ error: "Password must be at least 8 characters." }, 400);
+    }
+
+    const allowed = await checkRateLimit(`register:${email}`);
+    if (!allowed) {
+      return json({ error: "Too many attempts. Please wait and try again." }, 429);
+    }
+
+    const created = await mutateDb(async (db) => {
+      if (db.users.some((u) => u.email === email)) {
+        return { duplicate: true as const, user: null };
+      }
+      const user = {
+        id: randomId("usr"),
+        email,
+        full_name: fullName,
+        company_name: company || undefined,
+        role: "client" as const,
+        created_at: new Date().toISOString(),
+        email_verified: false,
+        password_hash: await hashPassword(password),
+      };
+      db.users.push(user);
+      return { duplicate: false as const, user };
+    });
+
+    if (created.duplicate || !created.user) {
+      return json({
+        ok: true,
+        message: "If this email can be registered, a verification message has been sent.",
+      });
+    }
+
+    await issueVerification(created.user);
+    return json({
+      ok: true,
+      message: "Check your email for a verification link to activate your account.",
+      user: toPublicUser(created.user),
+    });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}

@@ -1,0 +1,631 @@
+"use client";
+
+import React, { useEffect, useState, useCallback, Suspense } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
+import { api } from "@/lib/api";
+import {
+  Project,
+  ProjectStatus,
+  ProjectUpdateType,
+  ProjectVersion,
+  PROJECT_STATUS_CONFIG,
+  UserProfile,
+} from "@/lib/types";
+import { StatusBadge } from "@/components/project/StatusBadge";
+import { DraftUploadZone } from "@/components/upload/DraftUploadZone";
+import { formatCurrency, formatDate, formatSecondsToTimecode } from "@/lib/utils";
+import {
+  Shield,
+  Film,
+  Lock,
+  ChevronLeft,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Send,
+  Bell,
+  Sparkles,
+  Paperclip,
+  Check,
+  AlertCircle,
+} from "lucide-react";
+
+function AdminProjectManageContent() {
+  const params = useParams();
+  const router = useRouter();
+  const { user } = useAuth();
+  const projectId = params?.id as string;
+
+  const [project, setProject] = useState<Project | null>(null);
+  const [editors, setEditors] = useState<UserProfile[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Financial and assignment form
+  const [price, setPrice] = useState<number>(0);
+  const [editorCost, setEditorCost] = useState<number>(0);
+  const [assignedEditorId, setAssignedEditorId] = useState<string>("");
+  const [internalNotes, setInternalNotes] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState<ProjectStatus>("submitted");
+
+  // Deliverable upload form
+  const [deliverableName, setDeliverableName] = useState("");
+  const [deliverableUrl, setDeliverableUrl] = useState("");
+  const [isPublishingDeliverable, setIsPublishingDeliverable] = useState(false);
+
+  // Client progress update form
+  const [clientUpdateTitle, setClientUpdateTitle] = useState("Progress Update");
+  const [clientUpdateType, setClientUpdateType] = useState<ProjectUpdateType>("editing_progress");
+  const [clientUpdateMsg, setClientUpdateMsg] = useState("");
+  const [isPostingUpdate, setIsPostingUpdate] = useState(false);
+
+  // Internal message form (Editor <-> Admin)
+  const [internalMsg, setInternalMsg] = useState("");
+  const [isSendingMsg, setIsSendingMsg] = useState(false);
+
+  const refreshProject = useCallback(async () => {
+    if (!projectId) return;
+    try {
+      setError(null);
+      const [projRes, usersRes] = await Promise.all([
+        api.project(projectId),
+        api.users().catch(() => ({ users: [] })),
+      ]);
+      const p = projRes.project;
+      setProject(p);
+      setPrice(p.price || 0);
+      setEditorCost(p.editor_cost || 0);
+      setAssignedEditorId(p.assigned_editor_id || "");
+      setInternalNotes(p.internal_notes || "");
+      setSelectedStatus(p.status);
+
+      const allUsers = usersRes.users || [];
+      setEditors(allUsers.filter((u) => u.role === "editor"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load project");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    refreshProject();
+  }, [refreshProject]);
+
+  if (isLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-20 text-center">
+        <div className="w-8 h-8 border-2 border-[#FFCC00] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-sm text-neutral-400">Loading project configuration...</p>
+      </div>
+    );
+  }
+
+  if (error || !project) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-20 text-center">
+        <h2 className="text-2xl font-black uppercase text-white tracking-tight">Project Not Found</h2>
+        <p className="text-neutral-400 text-sm mt-2">{error || "Unable to load the requested project."}</p>
+        <Link
+          href="/admin"
+          className="mt-6 inline-flex items-center gap-2 bg-[#FFCC00] text-black text-xs font-bold uppercase tracking-wider px-5 py-3 transition"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>Return to Dashboard</span>
+        </Link>
+      </div>
+    );
+  }
+
+  const profit = price - editorCost;
+  const marginPercent = price > 0 ? Math.round((profit / price) * 100) : 0;
+
+  const handleSaveFinancials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setIsSaving(true);
+      await api.patchProject(project.id, {
+        price,
+        editor_cost: editorCost,
+        assigned_editor_id: assignedEditorId,
+        internal_notes: internalNotes,
+        status: selectedStatus,
+      });
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+      await refreshProject();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to save configuration");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleReleaseDraft = async (versionId: string) => {
+    try {
+      await api.releaseVersion(project.id, versionId);
+      await refreshProject();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to release draft cut");
+    }
+  };
+
+  const handleAddDeliverable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!deliverableName.trim() || !deliverableUrl.trim()) return;
+
+    try {
+      setIsPublishingDeliverable(true);
+      await api.addAsset(project.id, {
+        file_name: deliverableName.trim(),
+        file_type: "deliverable",
+        file_url: deliverableUrl.trim(),
+        file_size: 450000000,
+      });
+      await api.patchProject(project.id, { status: "delivered" });
+      setDeliverableName("");
+      setDeliverableUrl("");
+      await refreshProject();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to publish deliverable");
+    } finally {
+      setIsPublishingDeliverable(false);
+    }
+  };
+
+  const handlePostClientUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!clientUpdateMsg.trim()) return;
+
+    try {
+      setIsPostingUpdate(true);
+      await api.addUpdate(project.id, {
+        title: clientUpdateTitle,
+        message: clientUpdateMsg.trim(),
+        update_type: clientUpdateType,
+      });
+      setClientUpdateMsg("");
+      await refreshProject();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to post client update");
+    } finally {
+      setIsPostingUpdate(false);
+    }
+  };
+
+  const handleSendInternalNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!internalMsg.trim()) return;
+
+    try {
+      setIsSendingMsg(true);
+      await api.addMessage(project.id, internalMsg.trim());
+      setInternalMsg("");
+      await refreshProject();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to send internal note");
+    } finally {
+      setIsSendingMsg(false);
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
+      {/* Top Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0e0f13] p-6 border border-[#1f2229]">
+        <div className="flex items-center gap-4">
+          <Link
+            href="/admin"
+            className="p-3 bg-[#050505] border border-[#1f2229] text-neutral-400 hover:text-white transition"
+            title="Return to admin dashboard"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </Link>
+          <div>
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] text-[#FFCC00] font-mono font-semibold uppercase tracking-[0.2em]">
+                Project Command
+              </span>
+              <StatusBadge status={project.status} size="sm" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight mt-1">
+              {project.title}
+            </h1>
+            <p className="text-xs text-neutral-400 mt-0.5">
+              Client:{" "}
+              <Link
+                href={`/admin/clients/${project.client_id}`}
+                className="text-neutral-200 hover:text-[#FFCC00] font-semibold underline underline-offset-4"
+              >
+                {project.client_name}
+              </Link>{" "}
+              ({project.client_email})
+            </p>
+          </div>
+        </div>
+
+        <Link
+          href={`/projects/${project.id}`}
+          className="flex items-center gap-2 px-4 py-2.5 bg-[#050505] border border-[#1f2229] hover:border-[#FFCC00] text-neutral-200 hover:text-[#FFCC00] text-xs font-bold uppercase tracking-wider transition"
+        >
+          <Eye className="w-4 h-4 text-[#FFCC00]" />
+          <span>Client View &rarr;</span>
+        </Link>
+      </div>
+
+      {/* Main Admin Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left 2 Cols: Financials, Reassign Editor, Drafts, Deliverables */}
+        <div className="lg:col-span-2 space-y-8">
+          {/* Section 1: Financials & Editor Assignment Form */}
+          <form
+            onSubmit={handleSaveFinancials}
+            className="bg-[#0e0f13] border border-[#1f2229] p-6 sm:p-7 space-y-5 text-xs"
+          >
+            <div className="flex items-center justify-between border-b border-[#1f2229] pb-4">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#FFCC00]" />
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                  Operations & Production Assignment
+                </h3>
+              </div>
+              <span className="text-[10px] bg-neutral-900 border border-[#1f2229] text-neutral-400 px-2.5 py-0.5 font-mono uppercase tracking-wider">
+                Admin Studio Only
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-1">
+                <label className="block text-neutral-300 font-semibold">Client Invoiced ($)</label>
+                <input
+                  type="number"
+                  value={price}
+                  onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
+                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-neutral-300 font-semibold">Editor Payout ($)</label>
+                <input
+                  type="number"
+                  value={editorCost}
+                  onChange={(e) => setEditorCost(parseFloat(e.target.value) || 0)}
+                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                />
+              </div>
+
+              <div className="bg-[#050505] p-3 border border-[#1f2229] flex flex-col justify-center">
+                <span className="text-[10px] font-mono uppercase text-neutral-400">Agency Margin:</span>
+                <p className="text-base font-bold text-[#FFCC00] mt-0.5 font-mono">
+                  {formatCurrency(profit)} ({marginPercent}%)
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="block text-neutral-300 font-semibold">
+                  Assign Lead Editor
+                </label>
+                <select
+                  value={assignedEditorId}
+                  onChange={(e) => setAssignedEditorId(e.target.value)}
+                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00] font-mono"
+                >
+                  <option value="">— Unassigned (Available in Pool) —</option>
+                  {editors.map((ed) => (
+                    <option key={ed.id} value={ed.id}>
+                      {ed.full_name} ({ed.email})
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-neutral-500 mt-1">
+                  When assigned, this project appears immediately in that editor&apos;s personal workspace.
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-neutral-300 font-semibold">Project Pipeline Status</label>
+                <select
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value as ProjectStatus)}
+                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00] font-mono uppercase"
+                >
+                  {Object.entries(PROJECT_STATUS_CONFIG).map(([key, cfg]) => (
+                    <option key={key} value={key}>
+                      {cfg.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-neutral-300 font-semibold">
+                Internal Studio Notes (Hidden from Client)
+              </label>
+              <textarea
+                rows={2}
+                value={internalNotes}
+                onChange={(e) => setInternalNotes(e.target.value)}
+                placeholder="Internal directives, editor instructions, margin requirements..."
+                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00] leading-relaxed"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-xs text-[#FFCC00] font-semibold">
+                {saveSuccess ? "✓ Settings and assignment updated!" : ""}
+              </span>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="bg-[#FFCC00] hover:bg-[#e6b800] disabled:opacity-40 text-black font-bold uppercase tracking-wider text-xs px-5 py-2.5 transition"
+              >
+                {isSaving ? "Saving..." : "Save Settings"}
+              </button>
+            </div>
+          </form>
+
+          {/* Section 2: Draft Cuts & Supervisor QA Release Gate */}
+          <div className="bg-[#0e0f13] border border-[#1f2229] p-6 sm:p-7 space-y-5 text-xs">
+            <div className="flex items-center justify-between border-b border-[#1f2229] pb-4">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                <Film className="w-4 h-4 text-[#FFCC00]" />
+                <span>Draft Cuts & Client QA Release Gate</span>
+              </h3>
+              <span className="text-xs font-mono text-neutral-400">
+                {project.versions?.length || 0} cut(s)
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {(project.versions || []).length === 0 ? (
+                <p className="text-neutral-500 text-center py-6 text-xs">No draft cuts uploaded yet.</p>
+              ) : (
+                (project.versions || []).map((ver) => (
+                  <div
+                    key={ver.id}
+                    className="p-4 bg-[#050505] border border-[#1f2229] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <p className="font-bold text-white text-sm">{ver.version_title}</p>
+                        <span className="text-xs text-neutral-400 font-mono">
+                          {formatSecondsToTimecode(ver.duration_seconds)}
+                        </span>
+                      </div>
+                      {ver.changelog && (
+                        <p className="text-xs text-neutral-400 italic mt-1">&quot;{ver.changelog}&quot;</p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {ver.is_client_ready ? (
+                        <span className="text-xs font-mono uppercase tracking-wider text-black bg-[#FFCC00] px-3 py-1 font-bold">
+                          Released to Client
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => handleReleaseDraft(ver.id)}
+                          className="bg-[#FFCC00] hover:bg-[#e6b800] text-black font-bold uppercase tracking-wider text-xs px-4 py-2 transition flex items-center gap-1.5"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Approve & Release</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Direct Workstation Video Upload */}
+            <div className="border-t border-[#1f2229] pt-4 space-y-3">
+              <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                Upload New Draft Cut
+              </h4>
+              <DraftUploadZone
+                projectId={project.id}
+                nextVersionNumber={(project.versions?.length || 0) + 1}
+                onDraftUploaded={refreshProject}
+                isAdmin={true}
+              />
+            </div>
+          </div>
+
+          {/* Section 3: Final Deliverable Publisher */}
+          <form
+            onSubmit={handleAddDeliverable}
+            className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4 text-xs"
+          >
+            <div className="flex items-center gap-2 border-b border-[#1f2229] pb-3">
+              <Sparkles className="w-4 h-4 text-[#FFCC00]" />
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                Publish Master Deliverable Package
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block text-neutral-300 font-semibold">Deliverable File Name</label>
+                <input
+                  type="text"
+                  required
+                  value={deliverableName}
+                  onChange={(e) => setDeliverableName(e.target.value)}
+                  placeholder="Master_Final_4K_ProRes.mov"
+                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-neutral-300 font-semibold">Download URL / Storage Key</label>
+                <input
+                  type="url"
+                  required
+                  value={deliverableUrl}
+                  onChange={(e) => setDeliverableUrl(e.target.value)}
+                  placeholder="https://... secure download link"
+                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled={isPublishingDeliverable}
+                className="bg-white hover:bg-[#FFCC00] text-black font-bold uppercase tracking-wider text-xs px-5 py-2.5 transition"
+              >
+                {isPublishingDeliverable ? "Publishing..." : "Publish Final Master to Client"}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Right Col: Timeline Updates & Private Editor Channel */}
+        <div className="space-y-8">
+          {/* Section 4: Post Progress Update */}
+          <form
+            onSubmit={handlePostClientUpdate}
+            className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4 text-xs"
+          >
+            <div className="border-b border-[#1f2229] pb-3">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                <Bell className="w-4 h-4 text-[#FFCC00]" />
+                <span>Post Update to Client Feed</span>
+              </h3>
+              <p className="text-xs text-neutral-400 mt-1">
+                Appears in the client&apos;s project activity log.
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-neutral-300 font-semibold">Milestone</label>
+              <select
+                value={clientUpdateType}
+                onChange={(e) => setClientUpdateType(e.target.value as ProjectUpdateType)}
+                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+              >
+                <option value="work_started">Work Started</option>
+                <option value="editing_progress">Editing in Progress</option>
+                <option value="revisions_in_progress">Revisions in Progress</option>
+                <option value="ready_for_review">Ready for Review</option>
+                <option value="final_uploaded">Final Cut Uploaded</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-neutral-300 font-semibold">Headline</label>
+              <input
+                type="text"
+                value={clientUpdateTitle}
+                onChange={(e) => setClientUpdateTitle(e.target.value)}
+                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-neutral-300 font-semibold">Message</label>
+              <textarea
+                rows={3}
+                required
+                value={clientUpdateMsg}
+                onChange={(e) => setClientUpdateMsg(e.target.value)}
+                placeholder="Client message..."
+                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00] leading-relaxed"
+              />
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled={isPostingUpdate || !clientUpdateMsg.trim()}
+                className="px-4 py-2 bg-[#FFCC00] hover:bg-[#e6b800] disabled:opacity-40 text-black text-xs font-bold uppercase tracking-wider transition"
+              >
+                {isPostingUpdate ? "Posting..." : "Post Update"}
+              </button>
+            </div>
+          </form>
+
+          {/* Section 5: Private Internal Channel */}
+          <div className="bg-[#0e0f13] border border-[#1f2229] p-6 flex flex-col h-[480px] text-xs">
+            <div className="border-b border-[#1f2229] pb-3 mb-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-[#FFCC00]" />
+                  <span>Editor & Admin Channel</span>
+                </h3>
+                <span className="text-[10px] bg-neutral-900 border border-[#1f2229] text-neutral-400 px-2 py-0.5 font-mono uppercase tracking-wider">
+                  Internal Only
+                </span>
+              </div>
+              <p className="text-xs text-neutral-500 mt-1">
+                Private internal notes between Studio Director and assigned Editor.
+              </p>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+              {(project.internal_messages || []).length === 0 ? (
+                <p className="text-neutral-500 text-center py-12 text-xs">
+                  No internal notes recorded yet.
+                </p>
+              ) : (
+                project.internal_messages.map((m) => (
+                  <div
+                    key={m.id}
+                    className="p-3 bg-[#050505] border border-[#1f2229] space-y-1"
+                  >
+                    <div className="flex items-center justify-between text-[11px] text-neutral-400">
+                      <span className="font-semibold text-white">{m.sender_name}</span>
+                      <span className="font-mono">{formatDate(m.created_at)}</span>
+                    </div>
+                    <p className="text-neutral-300 text-xs leading-relaxed">{m.message}</p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form onSubmit={handleSendInternalNote} className="pt-3 border-t border-[#1f2229] flex gap-2 mt-auto">
+              <input
+                type="text"
+                value={internalMsg}
+                onChange={(e) => setInternalMsg(e.target.value)}
+                placeholder="Message editor..."
+                className="flex-1 bg-[#050505] border border-[#1f2229] px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00]"
+              />
+              <button
+                type="submit"
+                disabled={!internalMsg.trim() || isSendingMsg}
+                className="bg-[#FFCC00] hover:bg-[#e6b800] disabled:opacity-40 text-black p-2.5 transition"
+                title="Send note"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminProjectManagePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center text-xs text-neutral-400">
+          Loading project management workspace...
+        </div>
+      }
+    >
+      <AdminProjectManageContent />
+    </Suspense>
+  );
+}

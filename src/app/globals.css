@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+:root {
+  --background: #050505;
+  --foreground: #f4f4f5;
+  --card: #0e0f13;
+  --card-foreground: #f4f4f5;
+  --popover: #0e0f13;
+  --popover-foreground: #f4f4f5;
+  --primary: #FFCC00;
+  --primary-foreground: #000000;
+  --secondary: #14151a;
+  --secondary-foreground: #e4e4e7;
+  --muted: #181920;
+  --muted-foreground: #a1a1aa;
+  --accent: #FFCC00;
+  --accent-foreground: #000000;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #1f2229;
+  --input: #121318;
+  --ring: #FFCC00;
+  --radius: 0.75rem;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Restrained agency scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Editorial agency cards and surfaces */
+.agency-card {
+  background-color: #0e0f13;
+  border: 1px solid #1f2229;
+}
+
+.agency-panel {
+  background-color: #08090b;
+  border: 1px solid #1f2229;
+}
+
+.btn-yellow-outline {
+  border: 2px solid #FFCC00;
+  color: #FFCC00;
+  background-color: transparent;
+  transition: all 0.2s ease;
+}
+
+.btn-yellow-outline:hover {
+  background-color: #FFCC00;
+  color: #000000;
+}
+
+.btn-yellow-solid {
+  background-color: #FFCC00;
+  color: #000000;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.btn-yellow-solid:hover {
+  background-color: #E6B800;
+}

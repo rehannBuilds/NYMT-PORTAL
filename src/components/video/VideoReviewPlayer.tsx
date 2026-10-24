@@ -1,0 +1,630 @@
+"use client";
+
+import React, { useRef, useState, useEffect } from "react";
+import {
+  Project,
+  ProjectVersion,
+  FeedbackComment,
+  UserRole,
+} from "@/lib/types";
+import {
+  formatSecondsToTimecode,
+} from "@/lib/utils";
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  RotateCw,
+  Volume2,
+  VolumeX,
+  Maximize2,
+  MessageSquarePlus,
+  CheckCircle2,
+  Clock,
+  Send,
+  Check,
+  Film,
+  Download,
+} from "lucide-react";
+import confetti from "canvas-confetti";
+
+interface VideoReviewPlayerProps {
+  project: Project;
+  currentVersion: ProjectVersion;
+  onVersionSelect: (version: ProjectVersion) => void;
+  onAddComment: (
+    timestampSeconds: number,
+    timecode: string,
+    commentText: string
+  ) => void;
+  onToggleResolveComment: (commentId: string) => void;
+  onApproveVersion?: () => void;
+  onRequestRevision?: () => void;
+  currentUserRole: UserRole;
+  currentUserName: string;
+}
+
+export function VideoReviewPlayer({
+  project,
+  currentVersion,
+  onVersionSelect,
+  onAddComment,
+  onToggleResolveComment,
+  onApproveVersion,
+  onRequestRevision,
+  currentUserRole,
+  currentUserName,
+}: VideoReviewPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(currentVersion.duration_seconds || 60);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [commentText, setCommentText] = useState("");
+  const [commentTimestamp, setCommentTimestamp] = useState<number | null>(null);
+  const [activeFilter, setActiveFilter] = useState<"all" | "unresolved" | "resolved">("all");
+  const [hoveredComment, setHoveredComment] = useState<FeedbackComment | null>(null);
+
+  // Filter comments for current version
+  const versionComments = (project.comments || []).filter(
+    (c) => c.version_id === currentVersion.id
+  );
+
+  const filteredComments = versionComments.filter((c) => {
+    if (activeFilter === "unresolved") return !c.is_resolved;
+    if (activeFilter === "resolved") return c.is_resolved;
+    return true;
+  });
+
+  const handleLoadedMetadata = () => {
+    if (videoRef.current) {
+      setDuration(videoRef.current.duration || currentVersion.duration_seconds || 60);
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      setCurrentTime(videoRef.current.currentTime);
+    }
+  };
+
+  const togglePlay = () => {
+    if (!videoRef.current) return;
+    if (isPlaying) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      videoRef.current.play();
+      setIsPlaying(true);
+    }
+  };
+
+  const seekTo = (seconds: number) => {
+    if (!videoRef.current) return;
+    videoRef.current.currentTime = seconds;
+    setCurrentTime(seconds);
+  };
+
+  const jumpRelative = (delta: number) => {
+    if (!videoRef.current) return;
+    const target = Math.max(0, Math.min(duration, videoRef.current.currentTime + delta));
+    seekTo(target);
+  };
+
+  const handleSeekChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = parseFloat(e.target.value);
+    seekTo(val);
+  };
+
+  const handleSpeedChange = (speed: number) => {
+    setPlaybackRate(speed);
+    if (videoRef.current) {
+      videoRef.current.playbackRate = speed;
+    }
+  };
+
+  const toggleMute = () => {
+    if (!videoRef.current) return;
+    videoRef.current.muted = !isMuted;
+    setIsMuted(!isMuted);
+  };
+
+  const toggleFullscreen = () => {
+    if (!containerRef.current) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      containerRef.current.requestFullscreen();
+    }
+  };
+
+  const handleCaptureTimestamp = () => {
+    const time = Math.floor(currentTime);
+    setCommentTimestamp(time);
+    if (videoRef.current && isPlaying) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const handleSubmitComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+
+    const targetSec = commentTimestamp !== null ? commentTimestamp : Math.floor(currentTime);
+    const code = formatSecondsToTimecode(targetSec);
+    onAddComment(targetSec, code, commentText.trim());
+
+    setCommentText("");
+    setCommentTimestamp(null);
+  };
+
+  const handleApprove = () => {
+    confetti({
+      particleCount: 80,
+      spread: 60,
+      origin: { y: 0.6 },
+    });
+    if (onApproveVersion) {
+      onApproveVersion();
+    }
+  };
+
+  // Spacebar and Arrow key controls
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        document.activeElement?.tagName === "INPUT" ||
+        document.activeElement?.tagName === "TEXTAREA"
+      ) {
+        return;
+      }
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        jumpRelative(-5);
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        jumpRelative(5);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isPlaying, duration]);
+
+  const isVertical = project.aspect_ratio === "9:16";
+
+  return (
+    <div className="space-y-5">
+      {/* Top Header: Draft Version Selector & Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#12151f] p-3.5 rounded-xl border border-slate-800">
+        <div className="flex items-center gap-2.5">
+          <Film className="w-4 h-4 text-[#FFCC00]" />
+          <span className="text-xs font-semibold text-slate-300">Draft Versions:</span>
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            {project.versions.map((ver) => (
+              <button
+                key={ver.id}
+                onClick={() => onVersionSelect(ver)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
+                  currentVersion.id === ver.id
+                    ? "bg-[#FFCC00] text-black font-bold shadow-sm"
+                    : "bg-[#0d0f17] text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800"
+                }`}
+              >
+                <span>{ver.version_title}</span>
+                {ver.is_final_deliverable && (
+                  <span className="bg-emerald-500/20 text-emerald-300 text-[10px] px-1.5 py-0.2 rounded font-semibold">
+                    Final
+                  </span>
+                )}
+                {!ver.is_client_ready && (
+                  <span className="bg-amber-500/20 text-amber-300 text-[10px] px-1.5 py-0.2 rounded font-semibold">
+                    Internal QA
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Approval or Download Actions */}
+        <div className="flex items-center gap-2">
+          {currentUserRole === "client" && project.status === "ready_for_review" && (
+            <>
+              {onRequestRevision && (
+                <button
+                  onClick={onRequestRevision}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition"
+                >
+                  Request Revisions
+                </button>
+              )}
+              {onApproveVersion && (
+                <button
+                  onClick={handleApprove}
+                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Approve Draft</span>
+                </button>
+              )}
+            </>
+          )}
+
+          {currentVersion.is_final_deliverable && (
+            <a
+              href={currentVersion.video_url}
+              download
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-1.5 rounded-lg bg-[#FFCC00] hover:bg-[#E6B800] text-black text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download Deliverable</span>
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Main Grid: Left Video Player, Right Timestamped Comments */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Left Column: Video Player */}
+        <div className="lg:col-span-2 space-y-2.5">
+          <div
+            ref={containerRef}
+            className="relative bg-black rounded-xl overflow-hidden border border-slate-800 flex flex-col justify-center items-center group"
+            style={{
+              minHeight: isVertical ? "500px" : "380px",
+            }}
+          >
+            {/* HTML5 Video Element */}
+            <video
+              ref={videoRef}
+              src={currentVersion.video_url}
+              className={`w-full max-h-[65vh] object-contain cursor-pointer ${
+                isVertical ? "max-w-xs mx-auto" : ""
+              }`}
+              onClick={togglePlay}
+              onLoadedMetadata={handleLoadedMetadata}
+              onTimeUpdate={handleTimeUpdate}
+              onEnded={() => setIsPlaying(false)}
+              playsInline
+            />
+
+            {/* Play Button Overlay when paused */}
+            {!isPlaying && (
+              <button
+                onClick={togglePlay}
+                className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-[#FFCC00] text-black flex items-center justify-center shadow-lg hover:scale-105 transition pointer-events-auto"
+              >
+                <Play className="w-6 h-6 ml-0.5 fill-black" />
+              </button>
+            )}
+
+            {/* Player Controls Bar */}
+            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3.5 space-y-2">
+              {/* Scrubber with comment pins */}
+              <div className="relative flex items-center w-full">
+                {versionComments.map((c) => {
+                  const leftPercent = (c.timestamp_seconds / (duration || 1)) * 100;
+                  return (
+                    <div
+                      key={c.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        seekTo(c.timestamp_seconds);
+                      }}
+                      onMouseEnter={() => setHoveredComment(c)}
+                      onMouseLeave={() => setHoveredComment(null)}
+                      className={`absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full z-20 cursor-pointer transition-transform hover:scale-150 ${
+                        c.is_resolved
+                          ? "bg-emerald-400 ring-2 ring-emerald-500/40"
+                          : "bg-[#FFCC00] ring-2 ring-yellow-400/50"
+                      }`}
+                      style={{ left: `${Math.min(99, Math.max(1, leftPercent))}%` }}
+                    />
+                  );
+                })}
+
+                <input
+                  type="range"
+                  min={0}
+                  max={duration || 100}
+                  step={0.1}
+                  value={currentTime}
+                  onChange={handleSeekChange}
+                  className="w-full h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-[#FFCC00] relative z-10"
+                />
+
+                {hoveredComment && (
+                  <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs py-1 px-2.5 rounded-md shadow-lg z-30 pointer-events-none whitespace-nowrap">
+                    <span className="font-semibold text-[#FFCC00] mr-1">
+                      {hoveredComment.timestamp_formatted}
+                    </span>
+                    <span>{hoveredComment.comment.slice(0, 30)}...</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Control Buttons */}
+              <div className="flex items-center justify-between text-xs text-white">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={togglePlay}
+                    className="p-1 hover:text-[#FFCC00] transition"
+                  >
+                    {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  </button>
+
+                  <button
+                    onClick={() => jumpRelative(-5)}
+                    className="p-1 hover:text-[#FFCC00] transition"
+                    title="Jump back 5s"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => jumpRelative(5)}
+                    className="p-1 hover:text-[#FFCC00] transition"
+                    title="Jump forward 5s"
+                  >
+                    <RotateCw className="w-3.5 h-3.5" />
+                  </button>
+
+                  <div className="flex items-center gap-1.5 ml-1">
+                    <button
+                      onClick={toggleMute}
+                      className="p-1 hover:text-[#FFCC00] transition"
+                    >
+                      {isMuted ? (
+                        <VolumeX className="w-4 h-4 text-rose-400" />
+                      ) : (
+                        <Volume2 className="w-4 h-4" />
+                      )}
+                    </button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={isMuted ? 0 : volume}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setVolume(val);
+                        if (videoRef.current) {
+                          videoRef.current.volume = val;
+                          videoRef.current.muted = false;
+                        }
+                        setIsMuted(false);
+                      }}
+                      className="w-14 h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-[#FFCC00] hidden sm:block"
+                    />
+                  </div>
+
+                  <span className="font-mono text-zinc-300 text-[11px] ml-1">
+                    {formatSecondsToTimecode(currentTime)} / {formatSecondsToTimecode(duration)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center bg-zinc-800/80 px-1.5 py-0.5 rounded border border-zinc-700/60">
+                    {[0.5, 1, 1.5, 2].map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => handleSpeedChange(s)}
+                        className={`text-[10px] px-1 rounded ${
+                          playbackRate === s
+                            ? "text-[#FFCC00] font-bold"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
+                      >
+                        {s}x
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={toggleFullscreen}
+                    className="p-1 hover:text-[#FFCC00] transition"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Capture Timestamp Bar */}
+          <div className="flex items-center justify-between p-3 bg-[#0e0f13] border border-zinc-800 rounded-xl text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-zinc-400">Playhead:</span>
+              <span className="font-mono font-bold text-[#FFCC00] bg-yellow-400/10 px-2 py-0.5 rounded border border-yellow-400/25">
+                {formatSecondsToTimecode(currentTime)}
+              </span>
+            </div>
+            <button
+              onClick={handleCaptureTimestamp}
+              className="bg-[#FFCC00] hover:bg-[#E6B800] text-black font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition text-xs"
+            >
+              <MessageSquarePlus className="w-3.5 h-3.5" />
+              <span>Add Comment at {formatSecondsToTimecode(currentTime)}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Right Column: Timestamp Comments & Actionable Checklist */}
+        <div className="bg-[#0e0f13] border border-zinc-800 rounded-xl p-4 flex flex-col h-[490px]">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5 mb-2.5">
+            <div>
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                <span>Timestamped Revisions</span>
+                <span className="text-[10px] bg-yellow-400/10 text-[#FFCC00] px-1.5 py-0.2 rounded-full font-mono font-bold">
+                  {versionComments.length}
+                </span>
+              </h3>
+              <p className="text-[10px] text-slate-500">
+                Click timecode to scrub video directly
+              </p>
+            </div>
+
+            {/* Filter buttons */}
+            <div className="flex items-center gap-1 text-[10px] bg-[#0d0f17] p-0.5 rounded-lg border border-slate-800">
+              <button
+                onClick={() => setActiveFilter("all")}
+                className={`px-2 py-0.5 rounded ${
+                  activeFilter === "all" ? "bg-slate-800 text-white font-semibold" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                All
+              </button>
+              <button
+                onClick={() => setActiveFilter("unresolved")}
+                className={`px-2 py-0.5 rounded ${
+                  activeFilter === "unresolved" ? "bg-slate-800 text-amber-400 font-semibold" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Open
+              </button>
+              <button
+                onClick={() => setActiveFilter("resolved")}
+                className={`px-2 py-0.5 rounded ${
+                  activeFilter === "resolved" ? "bg-slate-800 text-emerald-400 font-semibold" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+
+          {/* Comments scrollable list */}
+          <div className="flex-1 overflow-y-auto space-y-2 pr-1 text-xs">
+            {filteredComments.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center p-4 text-zinc-500">
+                <Clock className="w-6 h-6 mb-2 opacity-40 text-[#FFCC00]" />
+                <p className="font-medium text-zinc-400 text-xs">No comments for this draft</p>
+                <p className="text-[10px] text-zinc-500 mt-0.5">
+                  Pause the video at any frame to leave a timestamped note.
+                </p>
+              </div>
+            ) : (
+              filteredComments.map((c) => (
+                <div
+                  key={c.id}
+                  className={`p-2.5 rounded-lg border transition ${
+                    c.is_resolved
+                      ? "bg-[#07080a]/60 border-zinc-800/60 opacity-60"
+                      : "bg-[#07080a] border-zinc-800 hover:border-zinc-700"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        onClick={() => seekTo(c.timestamp_seconds)}
+                        className="font-mono text-[11px] font-bold text-[#FFCC00] hover:text-yellow-300 bg-yellow-400/10 px-1.5 py-0.2 rounded border border-yellow-400/25 transition flex items-center gap-0.5"
+                      >
+                        <Play className="w-2 h-2 fill-current" />
+                        <span>{c.timestamp_formatted}</span>
+                      </button>
+                      <span className="font-semibold text-zinc-200 text-[11px]">
+                        {c.author_name}
+                      </span>
+                      <span
+                        className={`text-[9px] px-1 py-0.1 rounded uppercase font-semibold ${
+                          c.is_resolved
+                            ? "bg-emerald-500/10 text-emerald-400"
+                            : "bg-amber-500/10 text-amber-400"
+                        }`}
+                      >
+                        {c.is_resolved ? "Resolved" : "Open"}
+                      </span>
+                    </div>
+
+                    {/* Toggle resolve button */}
+                    <button
+                      onClick={() => onToggleResolveComment(c.id)}
+                      className={`p-1 rounded transition ${
+                        c.is_resolved
+                          ? "text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
+                          : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800"
+                      }`}
+                      title={c.is_resolved ? "Mark Open" : "Mark Resolved"}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <p
+                    className={`text-xs leading-relaxed ${
+                      c.is_resolved ? "line-through text-zinc-500" : "text-zinc-300"
+                    }`}
+                  >
+                    {c.comment}
+                  </p>
+
+                  {c.is_resolved && c.resolved_by && (
+                    <p className="text-[10px] text-emerald-400/90 mt-1 flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>Addressed by {c.resolved_by}</span>
+                    </p>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Comment submission form */}
+          <form
+            onSubmit={handleSubmitComment}
+            className="pt-2.5 border-t border-zinc-800 space-y-1.5 mt-auto"
+          >
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-zinc-400">
+                Timestamp:{" "}
+                <strong className="text-[#FFCC00] font-mono">
+                  {formatSecondsToTimecode(
+                    commentTimestamp !== null ? commentTimestamp : currentTime
+                  )}
+                </strong>
+              </span>
+              {commentTimestamp !== null && (
+                <button
+                  type="button"
+                  onClick={() => setCommentTimestamp(null)}
+                  className="text-[10px] text-zinc-500 hover:text-zinc-300 underline"
+                >
+                  Use Live Head
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder="Type revision comment..."
+                className="flex-1 bg-[#07080a] border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+              />
+              <button
+                type="submit"
+                disabled={!commentText.trim()}
+                className="bg-[#FFCC00] hover:bg-[#E6B800] disabled:opacity-40 text-black font-bold p-2 rounded-lg transition"
+              >
+                <Send className="w-3.5 h-3.5 text-black" />
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
