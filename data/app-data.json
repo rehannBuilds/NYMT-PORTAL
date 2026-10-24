@@ -1,0 +1,520 @@
+{
+  "users": [
+    {
+      "id": "usr_admin_1a1f7d480447d6c207215bb6",
+      "email": "admin@nymtvideos.com",
+      "full_name": "Marcus Cole",
+      "company_name": "NYMT Agency HQ",
+      "role": "admin",
+      "created_at": "2026-10-24T17:05:58.157Z",
+      "email_verified": true,
+      "password_hash": "scrypt$164fba3b98cdbf9962b2b480e44b300e$34d3845b695cf6df554299f98eddd2cc7060bad1d3f5ca8242072ca86eb20d6ba991c93182b232b24ac52bc2a305cb93fb3496193a454b445c204cc87d9e8003"
+    },
+    {
+      "id": "usr_editor_5200a07324ffb33225aad44e",
+      "email": "editor@nymtvideos.com",
+      "full_name": "Sarah Lin",
+      "company_name": "NYMT Post-Production",
+      "role": "editor",
+      "created_at": "2026-10-24T17:05:58.227Z",
+      "email_verified": true,
+      "password_hash": "scrypt$edb153da1440c72ded8c9d6b941370d5$da69d6395e1ed3c9c69235e3dce619e98fb2ac951f68c3b42e455d7ba539a183d32db0d3d2c1ff59da0375bd6dccb78f9bcc04f563886883ab8f8e07b888d981"
+    },
+    {
+      "id": "usr_c2a35306a539759d02281360",
+      "email": "studyrehan1@gmail.com",
+      "full_name": "Rehan Siddiqui",
+      "company_name": "YTREP",
+      "role": "client",
+      "created_at": "2026-10-24T17:06:59.660Z",
+      "email_verified": true,
+      "password_hash": "scrypt$6530a06e1afd478d93bf26ec233a2ecc$a45a88a4359598ce742d8a5d71e0b12526fb90edcf4246e9eb2b0863f32edb41c3b82de5a927b2f6c080898830969f4d02b211c9fd4112cb461c04e89dfbf72f"
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_acme_q3_01",
+      "client_id": "usr_c2a35306a539759d02281360",
+      "client_name": "Rehan Siddiqui",
+      "client_email": "studyrehan1@gmail.com",
+      "client_company": "YTREP",
+      "title": "SaaS Product Launch Explainer — 60s Dynamic Cut",
+      "description": "High-energy product reveal video showcasing AI workflow automation features. Snappy motion graphics, kinetic typography, and clear audio balance.",
+      "video_type": "commercial_ad",
+      "aspect_ratio": "16:9",
+      "target_duration": "60 seconds",
+      "subtitle_style": "Dynamic bold kinetic captions with highlighted keywords",
+      "reference_links": [
+        "https://youtube.com/watch?v=sample-apple-style-reveal",
+        "https://vimeo.com/sample-linear-app-promo"
+      ],
+      "preferred_font_style": "Modern Sans-Serif (Geist / Inter Bold), clean uppercase headers",
+      "music_preference": "Upbeat modern electronic with heavy drop at product reveal",
+      "extra_preferences": "Please blur client emails shown in the UI screen recording at timestamp 00:15.",
+      "additional_notes": "Primary launch date is next week. ProRes 4K master needed.",
+      "status": "revision_requested",
+      "price": 1850,
+      "editor_cost": 650,
+      "assigned_editor_id": "usr_editor_5200a07324ffb33225aad44e",
+      "assigned_editor_name": "Sarah Lin",
+      "internal_notes": "Client is high-value. Ensure audio ducking under VO is -18dB. Target final approval by Thursday.",
+      "assets": [
+        {
+          "id": "asset_001",
+          "project_id": "proj_acme_q3_01",
+          "file_name": "Voiceover_Final_Master_WAV_v2.wav",
+          "file_type": "voiceover",
+          "file_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/sample_audio.mp3",
+          "file_size": 14200000,
+          "uploaded_at": "2026-10-22T14:20:00Z"
+        },
+        {
+          "id": "asset_002",
+          "project_id": "proj_acme_q3_01",
+          "file_name": "Raw_Footage_GoogleDrive_Folder",
+          "file_type": "footage",
+          "file_url": "https://drive.google.com/drive/folders/sample-acme-footage",
+          "is_external_link": true,
+          "uploaded_at": "2026-10-22T14:25:00Z"
+        },
+        {
+          "id": "asset_003",
+          "project_id": "proj_acme_q3_01",
+          "file_name": "Acme_Brand_Kit_SVG_Logos.zip",
+          "file_type": "logo",
+          "file_url": "https://assets.nymtvideos.com/samples/acme_brand_kit.zip",
+          "file_size": 28500000,
+          "uploaded_at": "2026-10-22T14:26:00Z"
+        }
+      ],
+      "versions": [
+        {
+          "id": "ver_001",
+          "project_id": "proj_acme_q3_01",
+          "version_number": 1,
+          "version_title": "Draft 1 — Assembly Cut",
+          "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+          "thumbnail_url": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80",
+          "duration_seconds": 58,
+          "is_approved_by_admin": true,
+          "is_client_ready": true,
+          "is_final_deliverable": false,
+          "changelog": "Initial rough cut with voiceover sync and preliminary motion graphics.",
+          "created_at": "2026-10-23T11:00:00Z"
+        },
+        {
+          "id": "ver_002",
+          "project_id": "proj_acme_q3_01",
+          "version_number": 2,
+          "version_title": "Draft 2 — Polished VFX & Color Grade",
+          "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+          "thumbnail_url": "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=600&auto=format&fit=crop&q=80",
+          "duration_seconds": 60,
+          "is_approved_by_admin": true,
+          "is_client_ready": true,
+          "is_final_deliverable": false,
+          "changelog": "Added kinetic typography, sound effects, updated hero transition, and color grade.",
+          "created_at": "2026-10-24T09:30:00Z"
+        },
+        {
+          "id": "ver_3dad44021ea929df08c87d79",
+          "project_id": "proj_acme_q3_01",
+          "version_number": 3,
+          "version_title": "Draft 3",
+          "video_url": "/api/media?key=proj_acme_q3_01%2Fdraft%2Ffile_e8976adc412448f81fe3b8f3.mp4",
+          "duration_seconds": 0,
+          "is_approved_by_admin": false,
+          "is_client_ready": true,
+          "is_final_deliverable": false,
+          "changelog": "",
+          "created_at": "2026-10-24T17:37:32.365Z",
+          "file_name": "bfremove.mp4",
+          "file_size": 2664333,
+          "storage_key": "proj_acme_q3_01/draft/file_e8976adc412448f81fe3b8f3.mp4"
+        },
+        {
+          "id": "ver_c58ed0fed0e6e71f1bc2a648",
+          "project_id": "proj_acme_q3_01",
+          "version_number": 4,
+          "version_title": "Draft 4hnh",
+          "video_url": "/api/media?key=proj_acme_q3_01%2Fdraft%2Ffile_1899804f65df3fd4191dc637.mp4",
+          "duration_seconds": 0,
+          "is_approved_by_admin": false,
+          "is_client_ready": true,
+          "is_final_deliverable": false,
+          "changelog": "",
+          "created_at": "2026-10-24T17:37:56.391Z",
+          "file_name": "bfremove.mp4",
+          "file_size": 2664333,
+          "storage_key": "proj_acme_q3_01/draft/file_1899804f65df3fd4191dc637.mp4"
+        }
+      ],
+      "comments": [
+        {
+          "id": "comm_001",
+          "project_id": "proj_acme_q3_01",
+          "version_id": "ver_002",
+          "user_id": "usr_c2a35306a539759d02281360",
+          "author_name": "Rehan Siddiqui",
+          "author_role": "client",
+          "author_avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+          "timestamp_seconds": 12,
+          "timestamp_formatted": "00:12",
+          "comment": "Can we emphasize our company logo transition here with punchier sound whoosh?",
+          "is_resolved": false,
+          "created_at": "2026-10-24T10:15:00Z"
+        },
+        {
+          "id": "comm_002",
+          "project_id": "proj_acme_q3_01",
+          "version_id": "ver_002",
+          "user_id": "usr_c2a35306a539759d02281360",
+          "author_name": "Rehan Siddiqui",
+          "author_role": "client",
+          "author_avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+          "timestamp_seconds": 27,
+          "timestamp_formatted": "00:27",
+          "comment": "The subtitle text says Seamless but the voiceover says Effortless — please adjust caption wording.",
+          "is_resolved": true,
+          "resolved_by": "Sarah Lin",
+          "resolved_at": "2026-10-24T12:00:00Z",
+          "created_at": "2026-10-24T10:18:00Z"
+        },
+        {
+          "id": "comm_1258099dec2e09a8135e7c1b",
+          "project_id": "proj_acme_q3_01",
+          "version_id": "ver_002",
+          "user_id": "usr_c2a35306a539759d02281360",
+          "author_name": "Rehan Siddiqui",
+          "author_role": "client",
+          "timestamp_seconds": 33,
+          "timestamp_formatted": "00:33",
+          "comment": "jhjhjhj",
+          "is_resolved": false,
+          "created_at": "2026-10-24T17:34:55.800Z"
+        },
+        {
+          "id": "comm_0031d4b280f3eca15885e93d",
+          "project_id": "proj_acme_q3_01",
+          "version_id": "ver_c58ed0fed0e6e71f1bc2a648",
+          "user_id": "usr_c2a35306a539759d02281360",
+          "author_name": "Rehan Siddiqui",
+          "author_role": "client",
+          "timestamp_seconds": 1,
+          "timestamp_formatted": "00:01",
+          "comment": "here the crash isnt that relevant",
+          "is_resolved": false,
+          "created_at": "2026-10-24T17:38:52.553Z"
+        },
+        {
+          "id": "comm_1aff94364539986d69a416dc",
+          "project_id": "proj_acme_q3_01",
+          "version_id": "ver_c58ed0fed0e6e71f1bc2a648",
+          "user_id": "usr_c2a35306a539759d02281360",
+          "author_name": "Rehan Siddiqui",
+          "author_role": "client",
+          "timestamp_seconds": 2,
+          "timestamp_formatted": "00:02",
+          "comment": "fghgj",
+          "is_resolved": false,
+          "created_at": "2026-10-24T17:39:09.850Z"
+        },
+        {
+          "id": "comm_ef40ed23fade39a10adb04dd",
+          "project_id": "proj_acme_q3_01",
+          "version_id": "ver_c58ed0fed0e6e71f1bc2a648",
+          "user_id": "usr_c2a35306a539759d02281360",
+          "author_name": "Rehan Siddiqui",
+          "author_role": "client",
+          "timestamp_seconds": 7,
+          "timestamp_formatted": "00:07",
+          "comment": "keekr",
+          "is_resolved": false,
+          "created_at": "2026-10-24T17:44:12.918Z"
+        },
+        {
+          "id": "comm_fbb18373c877d6c612e1cc6c",
+          "project_id": "proj_acme_q3_01",
+          "version_id": "ver_c58ed0fed0e6e71f1bc2a648",
+          "user_id": "usr_c2a35306a539759d02281360",
+          "author_name": "Rehan Siddiqui",
+          "author_role": "client",
+          "timestamp_seconds": 5,
+          "timestamp_formatted": "00:05",
+          "comment": "kdfdkfd",
+          "is_resolved": false,
+          "created_at": "2026-10-24T17:45:25.214Z"
+        }
+      ],
+      "updates": [
+        {
+          "id": "upd_001",
+          "project_id": "proj_acme_q3_01",
+          "author_id": "usr_admin_001",
+          "author_name": "Marcus Cole",
+          "author_role": "admin",
+          "title": "Project Scope Confirmed & Editor Assigned",
+          "message": "Your project has been confirmed and assigned to Lead Editor Sarah Lin. Editing has commenced.",
+          "update_type": "work_started",
+          "created_at": "2026-10-22T15:00:00Z"
+        },
+        {
+          "id": "upd_002",
+          "project_id": "proj_acme_q3_01",
+          "author_id": "usr_editor_5200a07324ffb33225aad44e",
+          "author_name": "Sarah Lin",
+          "author_role": "editor",
+          "title": "Draft 1 Uploaded for Initial QA",
+          "message": "Assembly cut uploaded with sync audio and preliminary cuts.",
+          "update_type": "first_draft_uploaded",
+          "created_at": "2026-10-23T11:05:00Z"
+        },
+        {
+          "id": "upd_003",
+          "project_id": "proj_acme_q3_01",
+          "author_id": "usr_editor_5200a07324ffb33225aad44e",
+          "author_name": "Sarah Lin",
+          "author_role": "editor",
+          "title": "Draft 2 Ready for Client Review",
+          "message": "Applied kinetic typography, sound effects, updated hero transition, and final color grade. Ready for your review and timestamped notes!",
+          "update_type": "ready_for_review",
+          "created_at": "2026-10-24T09:35:00Z"
+        },
+        {
+          "id": "upd_4f28359d0d0b56d5237d9ee5",
+          "project_id": "proj_acme_q3_01",
+          "author_id": "usr_c2a35306a539759d02281360",
+          "author_name": "Rehan Siddiqui",
+          "author_role": "admin",
+          "title": "Revisions requested",
+          "message": "Timestamped notes were added on the current draft.",
+          "update_type": "revisions_in_progress",
+          "created_at": "2026-10-24T17:34:55.800Z"
+        },
+        {
+          "id": "upd_84b2dc5d31158ddcaa648d9a",
+          "project_id": "proj_acme_q3_01",
+          "author_id": "usr_editor_5200a07324ffb33225aad44e",
+          "author_name": "Sarah Lin",
+          "author_role": "editor",
+          "title": "Draft 3 uploaded",
+          "message": "A new version “Draft 3” is ready.",
+          "update_type": "revised_draft_uploaded",
+          "created_at": "2026-10-24T17:37:32.365Z"
+        },
+        {
+          "id": "upd_e2a2aba05003842b3b92fe50",
+          "project_id": "proj_acme_q3_01",
+          "author_id": "usr_editor_5200a07324ffb33225aad44e",
+          "author_name": "Sarah Lin",
+          "author_role": "editor",
+          "title": "Draft 4 uploaded",
+          "message": "A new version “Draft 4hnh” is ready.",
+          "update_type": "revised_draft_uploaded",
+          "created_at": "2026-10-24T17:37:56.391Z"
+        },
+        {
+          "id": "upd_0efadfbb1390ae8ae6dc12b7",
+          "project_id": "proj_acme_q3_01",
+          "author_id": "usr_c2a35306a539759d02281360",
+          "author_name": "Rehan Siddiqui",
+          "author_role": "admin",
+          "title": "Revisions requested",
+          "message": "Timestamped notes were added on the current draft.",
+          "update_type": "revisions_in_progress",
+          "created_at": "2026-10-24T17:38:52.553Z"
+        }
+      ],
+      "internal_messages": [
+        {
+          "id": "im_001",
+          "project_id": "proj_acme_q3_01",
+          "sender_id": "usr_editor_5200a07324ffb33225aad44e",
+          "sender_name": "Sarah Lin",
+          "sender_role": "editor",
+          "message": "Marcus, note at 00:12 regarding logo whoosh. I can apply a heavier bass impact to match the beat drop.",
+          "created_at": "2026-10-24T10:30:00Z"
+        }
+      ],
+      "created_at": "2026-10-22T14:15:00Z",
+      "updated_at": "2026-10-24T17:45:25.214Z"
+    },
+    {
+      "id": "proj_acme_reels_02",
+      "client_id": "usr_c2a35306a539759d02281360",
+      "client_name": "Rehan Siddiqui",
+      "client_email": "studyrehan1@gmail.com",
+      "client_company": "YTREP",
+      "title": "10x Viral TikTok & Reels Growth Pack (Batch #1)",
+      "description": "Repurposing CEO keynote speech into 10 high-retention short vertical videos (9:16) with hook zooms, dynamic B-roll, and bold subtitles.",
+      "video_type": "tiktok_reel_short",
+      "aspect_ratio": "9:16",
+      "target_duration": "30-45 seconds each",
+      "subtitle_style": "Dynamic bold captions with keyword highlights",
+      "reference_links": [
+        "https://tiktok.com/@sample-viral-format"
+      ],
+      "preferred_font_style": "Montserrat / Bold Condensed with yellow key phrase highlights",
+      "music_preference": "Subtle lo-fi hip-hop background bed",
+      "extra_preferences": "Focus on revenue growth quotes between min 14 and 22 of keynote.",
+      "status": "in_production",
+      "price": 1400,
+      "editor_cost": 500,
+      "assigned_editor_id": "usr_editor_5200a07324ffb33225aad44e",
+      "assigned_editor_name": "Sarah Lin",
+      "internal_notes": "First 3 reels cut and sent to internal review. Pacing is fast.",
+      "assets": [
+        {
+          "id": "asset_010",
+          "project_id": "proj_acme_reels_02",
+          "file_name": "Keynote_4K_Recording.mp4",
+          "file_type": "footage",
+          "file_url": "https://dropbox.com/sample-keynote-link",
+          "is_external_link": true,
+          "uploaded_at": "2026-10-23T16:00:00Z"
+        }
+      ],
+      "versions": [],
+      "comments": [],
+      "updates": [
+        {
+          "id": "upd_010",
+          "project_id": "proj_acme_reels_02",
+          "author_id": "usr_editor_5200a07324ffb33225aad44e",
+          "author_name": "Sarah Lin",
+          "author_role": "editor",
+          "title": "Raw Footage Ingested & Rough Cuts Underway",
+          "message": "Keynote footage ingested. Editor is currently selecting high-retention hooks for the 10 reels.",
+          "update_type": "editing_progress",
+          "created_at": "2026-10-24T08:00:00Z"
+        }
+      ],
+      "internal_messages": [],
+      "created_at": "2026-10-23T15:45:00Z",
+      "updated_at": "2026-10-24T08:00:00Z"
+    },
+    {
+      "id": "proj_novatech_04",
+      "client_id": "usr_client_002",
+      "client_name": "Elena Rostova",
+      "client_email": "elena@novatech.io",
+      "client_company": "NovaTech Robotics",
+      "title": "Hardware Demo & Robot Showcase — 4K Delivery",
+      "description": "Fast-paced demonstration of industrial robotic arm in action.",
+      "video_type": "youtube_long",
+      "aspect_ratio": "16:9",
+      "target_duration": "8 minutes",
+      "status": "delivered",
+      "price": 3200,
+      "editor_cost": 1100,
+      "assigned_editor_id": "usr_editor_5200a07324ffb33225aad44e",
+      "assigned_editor_name": "Sarah Lin",
+      "internal_notes": "Marcus reviewed color grade. Approved for delivery.",
+      "assets": [
+        {
+          "id": "asset_deliv_01",
+          "project_id": "proj_novatech_04",
+          "file_name": "NovaTech_Robot_Master_ProRes4K.mov",
+          "file_type": "deliverable",
+          "file_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+          "file_size": 480000000,
+          "uploaded_at": "2026-10-24T12:00:00Z"
+        }
+      ],
+      "versions": [
+        {
+          "id": "ver_040",
+          "project_id": "proj_novatech_04",
+          "version_number": 1,
+          "version_title": "Final Master — ProRes 4K",
+          "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+          "thumbnail_url": "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=600&auto=format&fit=crop&q=80",
+          "duration_seconds": 480,
+          "is_approved_by_admin": true,
+          "is_client_ready": true,
+          "is_final_deliverable": true,
+          "changelog": "Master color grade applied, audio mastered for broadcast standards.",
+          "created_at": "2026-10-24T12:00:00Z"
+        }
+      ],
+      "comments": [],
+      "updates": [
+        {
+          "id": "upd_040",
+          "project_id": "proj_novatech_04",
+          "author_id": "usr_admin_001",
+          "author_name": "Marcus Cole",
+          "author_role": "admin",
+          "title": "Master Deliverable Package Ready",
+          "message": "The final 4K master ProRes package and social cuts are ready to download.",
+          "update_type": "final_uploaded",
+          "created_at": "2026-10-24T12:30:00Z"
+        }
+      ],
+      "internal_messages": [],
+      "created_at": "2026-10-21T09:00:00Z",
+      "updated_at": "2026-10-24T12:30:00Z"
+    }
+  ],
+  "verification_tokens": [
+    {
+      "id": "verif_cb512aa5c9171a74138bed3d",
+      "user_id": "usr_c2a35306a539759d02281360",
+      "token_hash": "fbb4760255fc6cea0a4555640fca04ae3b044b5950d333fd28fabec2ad31540a",
+      "expires_at": "2026-10-25T17:06:59.734Z",
+      "created_at": "2026-10-24T17:06:59.734Z"
+    },
+    {
+      "id": "verif_c63b986136e3bfb23bafbbc6",
+      "user_id": "usr_c2a35306a539759d02281360",
+      "token_hash": "429d63ad854066a308de5c9b31a8d0ac9ee1a44baad7e1a4d76becb6ba55e366",
+      "expires_at": "2026-10-25T17:08:01.246Z",
+      "created_at": "2026-10-24T17:08:01.246Z"
+    }
+  ],
+  "mail_outbox": [
+    {
+      "id": "mail_4c20f4281b24499574eab493",
+      "to": "studyrehan1@gmail.com",
+      "subject": "Verify your NYMT Videos account",
+      "text": "Confirm your email to activate your NYMT Videos portal.\n\nhttp://localhost:3000/verify?token=bJ9PzXDiR-n7IOtQ5RmcUK3CPyUuf9bUrJN0a5fjNlc\n\nThis link expires in 24 hours.",
+      "verification_url": "http://localhost:3000/verify?token=bJ9PzXDiR-n7IOtQ5RmcUK3CPyUuf9bUrJN0a5fjNlc",
+      "created_at": "2026-10-24T17:08:01.251Z"
+    },
+    {
+      "id": "mail_99a5291eb3cac94e719ca503",
+      "to": "studyrehan1@gmail.com",
+      "subject": "Verify your NYMT Videos account",
+      "text": "Confirm your email to activate your NYMT Videos portal.\n\nhttp://localhost:3000/verify?token=S3rhGYWs_-6rp1rbwdDNfSPO1oa85_vTsZG1cu1ukO4\n\nThis link expires in 24 hours.",
+      "verification_url": "http://localhost:3000/verify?token=S3rhGYWs_-6rp1rbwdDNfSPO1oa85_vTsZG1cu1ukO4",
+      "created_at": "2026-10-24T17:06:59.740Z"
+    }
+  ],
+  "rate_limits": [
+    {
+      "key": "register:studyrehan1@gmail.com",
+      "timestamps": [
+        1792861619638
+      ]
+    },
+    {
+      "key": "login:studyrehan1@gmail.com",
+      "timestamps": [
+        1792863503564,
+        1792863796168
+      ]
+    },
+    {
+      "key": "resend:studyrehan1@gmail.com",
+      "timestamps": [
+        1792861681218
+      ]
+    },
+    {
+      "key": "login:editor@nymtvideos.com",
+      "timestamps": [
+        1792863366961
+      ]
+    }
+  ]
+}
