@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
 import {
   Film,
@@ -19,7 +18,6 @@ import {
 
 export default function SignupPage() {
   const router = useRouter();
-  const { login } = useAuth();
 
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
@@ -42,18 +40,14 @@ export default function SignupPage() {
 
     try {
       // 1. Call server registration endpoint
-      await api.register({
+      const registration = await api.register({
         fullName: fullName.trim(),
         company: company.trim() || undefined,
         email: email.trim(),
         password,
       });
 
-      // 2. Sign in to establish unverified session
-      await login(email.trim(), password);
-
-      // 3. Direct to verification screen
-      router.push("/verify-email");
+      router.push(`/verify-email?email=${encodeURIComponent(email.trim())}&notice=${encodeURIComponent(registration.message)}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to create account.";
       setErrorMessage(msg);

@@ -1,6 +1,6 @@
 import { httpError } from "@/lib/server/access";
 import { hashPassword, isValidEmail, normalizeEmail, randomId } from "@/lib/server/crypto";
-import { mutateDb, toPublicUser } from "@/lib/server/db";
+import { readDb, mutateDb, toPublicUser } from "@/lib/server/db";
 import { errorResponse, json } from "@/lib/server/http";
 import { requireUser } from "@/lib/server/session";
 import { UserRole } from "@/lib/types";
@@ -9,7 +9,7 @@ export async function GET() {
   try {
     const user = await requireUser();
     if (user.role !== "admin") throw httpError(403, "Admin access required.");
-    const users = await mutateDb((db) => db.users.map(toPublicUser));
+    const users = await readDb((db) => db.users.map(toPublicUser));
     return json({ users });
   } catch (error) {
     return errorResponse(error);

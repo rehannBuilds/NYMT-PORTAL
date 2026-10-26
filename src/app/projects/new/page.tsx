@@ -34,6 +34,7 @@ interface UploadedItem {
   type: ProjectAsset["file_type"];
   progress: number;
   url: string;
+  file?: File;
 }
 
 export default function NewProjectPage() {
@@ -52,23 +53,12 @@ export default function NewProjectPage() {
   const [targetDuration, setTargetDuration] = useState("60 seconds");
 
   // Step 2: Assets
-  const [assets, setAssets] = useState<UploadedItem[]>([
-    {
-      id: "up_vo",
-      name: "Voiceover_Final_Master.wav",
-      size: 18500000,
-      type: "voiceover",
-      progress: 100,
-      url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/sample_audio.mp3",
-    },
-  ]);
+  const [assets, setAssets] = useState<UploadedItem[]>([]);
   const [footageDriveLink, setFootageDriveLink] = useState("");
 
   // Step 3: ONLY the 3 required optional fields + Extra Preferences
   const [refUrlInput, setRefUrlInput] = useState("");
-  const [referenceLinks, setReferenceLinks] = useState<string[]>([
-    "https://youtube.com/watch?v=sample-inspiration-1",
-  ]);
+  const [referenceLinks, setReferenceLinks] = useState<string[]>([]);
   const [preferredFontStyle, setPreferredFontStyle] = useState("");
   const [musicPreference, setMusicPreference] = useState("");
   const [extraPreferences, setExtraPreferences] = useState("");
@@ -93,13 +83,18 @@ export default function NewProjectPage() {
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
+      if (file.size > 200 * 1024 * 1024) {
+        setSubmitError(`${file.name} exceeds the 200 MB project asset limit.`);
+        continue;
+      }
       const newAsset: UploadedItem = {
         id: `up_${Date.now()}_${i}`,
         name: file.name,
         size: file.size,
         type: type,
         progress: 100,
-        url: URL.createObjectURL(file),
+        url: "",
+        file,
       };
       setAssets((prev) => [...prev, newAsset]);
     }
@@ -119,9 +114,10 @@ export default function NewProjectPage() {
 
     setIsSubmitting(true);
     setSubmitError(null);
+    let savedProjectId: string | null = null;
 
     try {
-      const compiledAssets: ProjectAsset[] = assets.map((a) => ({
+      const externalAssets: ProjectAsset[] = assets.filter((a) => !a.file).map((a) => ({
         id: a.id,
         project_id: "",
         file_name: a.name,
@@ -132,7 +128,7 @@ export default function NewProjectPage() {
       }));
 
       if (footageDriveLink.trim()) {
-        compiledAssets.push({
+        externalAssets.push({
           id: `asset_drive_${Date.now()}`,
           project_id: "",
           file_name: "Raw Footage Cloud Drive",
@@ -155,10 +151,24 @@ export default function NewProjectPage() {
         music_preference: musicPreference,
         extra_preferences: extraPreferences,
         additional_notes: extraPreferences,
-        assets: compiledAssets,
+        assets: externalAssets,
       });
 
       const created = res.project;
+      savedProjectId = created.id;
+
+      for (const asset of assets) {
+        if (!asset.file) continue;
+        const uploaded = await api.upload(created.id, asset.file, "asset");
+        await api.addAsset(created.id, {
+          file_name: uploaded.file_name,
+          file_type: asset.type,
+          file_url: uploaded.file_url,
+          file_size: uploaded.file_size,
+          storage_key: uploaded.storage_key,
+          is_external_link: false,
+        });
+      }
 
       confetti({
         particleCount: 100,
@@ -172,6 +182,11 @@ export default function NewProjectPage() {
     } catch (err: unknown) {
       console.error(err);
       const msg = err instanceof Error ? err.message : "Failed to create project.";
+      if (savedProjectId) {
+        setSubmitError(`Your project was saved, but an asset could not be uploaded: ${msg}`);
+        router.push(`/projects/${savedProjectId}`);
+        return;
+      }
       setSubmitError(msg);
       setIsSubmitting(false);
     }

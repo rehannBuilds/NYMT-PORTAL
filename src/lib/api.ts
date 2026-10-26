@@ -1,4 +1,8 @@
+
+import { upload as blobUpload } from "@vercel/blob/client";
 import { Project, ProjectAsset, UserProfile, UserRole } from "./types";
+
+let activeUploadController: AbortController | null = null;
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -11,20 +15,25 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
       ...(init?.headers || {}),
     },
   });
+
   const data = await res.json().catch(() => ({}));
+
   if (!res.ok) {
     throw new Error(data.error || "Request failed");
   }
+
   return data as T;
 }
 
 export const api = {
   me: () => request<{ user: UserProfile | null }>("/api/auth/me"),
+
   login: (email: string, password: string) =>
     request<{ user: UserProfile }>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
+
   register: (payload: {
     fullName: string;
     email: string;
@@ -35,49 +44,50 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
   logout: () => request("/api/auth/logout", { method: "POST" }),
+
   verify: (token: string) =>
     request("/api/auth/verify", {
       method: "POST",
       body: JSON.stringify({ token }),
     }),
+
   resend: (email?: string) =>
     request<{ message: string }>("/api/auth/resend", {
       method: "POST",
       body: JSON.stringify({ email }),
     }),
-  devOutbox: () =>
-    request<{
-      messages: { verification_url?: string; token?: string; to: string; subject: string }[];
-      emailConfigured: boolean;
-    }>("/api/auth/dev-outbox"),
-  devVerify: (email?: string) =>
-    request<{ ok: boolean; user: UserProfile }>("/api/auth/dev-verify", {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    }),
+
   projects: () => request<{ projects: Project[] }>("/api/projects"),
-  project: (id: string) => request<{ project: Project }>(`/api/projects/${id}`),
+
+  project: (id: string) =>
+    request<{ project: Project }>(`/api/projects/${id}`),
+
   createProject: (payload: Partial<Project> & { title: string }) =>
     request<{ project: Project }>("/api/projects", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
   patchProject: (id: string, payload: Partial<Project>) =>
     request<{ project: Project }>(`/api/projects/${id}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
+
   addAsset: (id: string, payload: Partial<ProjectAsset>) =>
     request<{ asset: ProjectAsset }>(`/api/projects/${id}/assets`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
   addVersion: (id: string, payload: Record<string, unknown>) =>
     request<{ project: Project }>(`/api/projects/${id}/versions`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
   addComment: (
     id: string,
     payload: {
@@ -91,28 +101,38 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
   toggleComment: (projectId: string, commentId: string) =>
     request(`/api/projects/${projectId}/comments/${commentId}`, {
       method: "PATCH",
     }),
+
   addUpdate: (
     id: string,
-    payload: { title: string; message: string; update_type: string }
+    payload: {
+      title: string;
+      message: string;
+      update_type: string;
+    }
   ) =>
     request(`/api/projects/${id}/updates`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
   addMessage: (id: string, message: string) =>
     request(`/api/projects/${id}/messages`, {
       method: "POST",
       body: JSON.stringify({ message }),
     }),
+
   releaseVersion: (projectId: string, versionId: string) =>
     request(`/api/projects/${projectId}/versions/${versionId}/release`, {
       method: "POST",
     }),
+
   users: () => request<{ users: UserProfile[] }>("/api/users"),
+
   createUser: (payload: {
     fullName: string;
     email: string;
@@ -124,60 +144,61 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
   patchUser: (id: string, payload: Partial<UserProfile>) =>
     request(`/api/users/${id}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
-  patchProfile: (payload: { full_name?: string; company_name?: string }) =>
+
+  patchProfile: (payload: {
+    full_name?: string;
+    company_name?: string;
+  }) =>
     request<{ user: UserProfile }>("/api/profile", {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
+
   upload: async (
     projectId: string,
     file: File,
     kind: "draft" | "asset",
     onProgress?: (pct: number) => void
   ) => {
-    const form = new FormData();
-    form.append("file", file);
-    form.append("projectId", projectId);
-    form.append("kind", kind);
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const pathname = `${projectId}/${kind}/${Date.now()}-${safeName}`;
+    const controller = new AbortController();
 
-    return new Promise<{
-      storage_key: string;
-      file_url: string;
-      file_name: string;
-      file_size: number;
-    }>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", "/api/uploads");
-      xhr.withCredentials = true;
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable && onProgress) {
-          onProgress(Math.round((event.loaded / event.total) * 100));
-        }
+    activeUploadController = controller;
+
+    try {
+      const blob = await blobUpload(pathname, file, {
+        access: "private",
+        handleUploadUrl: "/api/uploads",
+        clientPayload: JSON.stringify({ projectId, kind }),
+        multipart: true,
+        abortSignal: controller.signal,
+        onUploadProgress: ({ percentage }) => {
+          onProgress?.(Math.round(percentage));
+        },
+      });
+
+      return {
+        storage_key: blob.pathname,
+        file_url: `/api/media?key=${encodeURIComponent(blob.pathname)}`,
+        file_name: file.name,
+        file_size: file.size,
+        mime: file.type || "application/octet-stream",
       };
-      xhr.onload = () => {
-        try {
-          const data = JSON.parse(xhr.responseText);
-          if (xhr.status >= 400) reject(new Error(data.error || "Upload failed"));
-          else resolve(data);
-        } catch {
-          reject(new Error("Upload failed"));
-        }
-      };
-      xhr.onerror = () => reject(new Error("Upload failed"));
-      xhr.onabort = () => reject(new Error("Upload cancelled"));
-      xhr.send(form);
-      (upload as { _xhr?: XMLHttpRequest })._xhr = xhr;
-    });
+    } finally {
+      if (activeUploadController === controller) {
+        activeUploadController = null;
+      }
+    }
   },
 };
 
 export function abortUpload() {
-  (upload as { _xhr?: XMLHttpRequest })._xhr?.abort();
+  activeUploadController?.abort();
 }
-
-const upload = api.upload;

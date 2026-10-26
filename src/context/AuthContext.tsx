@@ -16,7 +16,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const PUBLIC_ROUTES = ["/", "/login", "/signup", "/verify"];
+const PUBLIC_ROUTES = ["/", "/login", "/signup", "/verify", "/verify-email"];
 
 function RouteGuard() {
   const pathname = usePathname();
@@ -77,7 +77,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    refreshUser().finally(() => setIsLoading(false));
+    let active = true;
+    const initialLoad = window.setTimeout(() => {
+      void api.me().then(({ user: currentUser }) => {
+        if (active) setUser(currentUser);
+      }).catch(() => {
+        if (active) setUser(null);
+      }).finally(() => {
+        if (active) setIsLoading(false);
+      });
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(initialLoad);
+    };
   }, []);
 
   const login = async (email: string, password: string) => {

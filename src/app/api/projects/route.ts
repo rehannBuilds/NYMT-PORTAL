@@ -2,11 +2,9 @@ import { createProject, listProjects } from "@/lib/server/projects";
 import { errorResponse, json } from "@/lib/server/http";
 import { requireUser } from "@/lib/server/session";
 import { httpError } from "@/lib/server/access";
-import { ensureBootstrapAdmin } from "@/lib/server/db";
 
 export async function GET() {
   try {
-    await ensureBootstrapAdmin();
     const user = await requireUser();
     if (!user.email_verified) throw httpError(403, "Verify your email to continue.");
     const projects = await listProjects(user);

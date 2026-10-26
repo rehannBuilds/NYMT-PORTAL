@@ -23,7 +23,7 @@ interface DraftUploadZoneProps {
 }
 
 const ACCEPTED_EXTENSIONS = [".mp4", ".mov", ".webm", ".m4v"];
-const MAX_BYTES = 500 * 1024 * 1024; // 500 MB
+const MAX_BYTES = 1024 * 1024 * 1024; // 1 GB
 
 export function DraftUploadZone({
   projectId,
@@ -75,7 +75,7 @@ export function DraftUploadZone({
 
     if (file.size > MAX_BYTES) {
       setErrorMessage(
-        `File is too large (${formatFileSize(file.size)}). Maximum upload size is 500 MB.`
+        `File is too large (${formatFileSize(file.size)}). Maximum upload size is 1 GB.`
       );
       return;
     }
@@ -219,7 +219,7 @@ export function DraftUploadZone({
               Drag and drop your video draft here, or browse files from your computer.
             </p>
             <p className="text-xs text-zinc-400">
-              Supports MP4 and MOV master files (up to 500 MB).
+              Supports MP4 and MOV master files (up to 1 GB).
             </p>
           </div>
 

@@ -11,8 +11,6 @@ import {
   ArrowRight,
   AlertCircle,
   Loader2,
-  Shield,
-  Scissors,
 } from "lucide-react";
 
 function LoginFormContent() {
@@ -81,7 +79,7 @@ function LoginFormContent() {
         {errorMessage && (
           <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3.5 text-xs text-rose-300 flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
+            <span>{errorMessage}{errorMessage.toLowerCase().includes("verify") && <> <Link className="font-bold text-[#FFCC00] underline" href={`/verify-email?email=${encodeURIComponent(email)}`}>Resend verification</Link></>}</span>
           </div>
         )}
 
@@ -148,29 +146,6 @@ function LoginFormContent() {
             </button>
           </div>
         </form>
-
-        {/* Agency Accounts Reference (Clean, unobtrusive info) */}
-        <div className="bg-[#0a0b0e] border border-zinc-800/80 rounded-xl p-4 text-xs space-y-2">
-          <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-            Agency Staff Access Reference
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-zinc-400">
-            <div className="p-2 rounded bg-zinc-900 border border-zinc-800">
-              <span className="text-white font-semibold flex items-center gap-1">
-                <Shield className="w-3 h-3 text-[#FFCC00]" /> Admin
-              </span>
-              <p className="font-mono text-[10px] text-zinc-400">admin@nymtvideos.com</p>
-              <p className="font-mono text-[10px] text-zinc-500">Admin_NYMT_2026!</p>
-            </div>
-            <div className="p-2 rounded bg-zinc-900 border border-zinc-800">
-              <span className="text-white font-semibold flex items-center gap-1">
-                <Scissors className="w-3 h-3 text-[#FFCC00]" /> Lead Editor
-              </span>
-              <p className="font-mono text-[10px] text-zinc-400">editor@nymtvideos.com</p>
-              <p className="font-mono text-[10px] text-zinc-500">Editor_NYMT_2026!</p>
-            </div>
-          </div>
-        </div>
 
         {/* Register link */}
         <p className="text-center text-xs text-zinc-400">

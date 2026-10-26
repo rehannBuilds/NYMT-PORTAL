@@ -1,10 +1,10 @@
 import { Project, ProjectStatus, UserProfile } from "@/lib/types";
 import { canMutateProject, canViewProject, httpError, sanitizeProject } from "./access";
 import { randomId } from "./crypto";
-import { mutateDb } from "./db";
+import { mutateDb, readDb } from "./db";
 
 export async function listProjects(user: UserProfile) {
-  return mutateDb((db) =>
+  return readDb((db) =>
     db.projects
       .filter((p) => canViewProject(user, p))
       .map((p) => sanitizeProject(user, p))
@@ -13,7 +13,7 @@ export async function listProjects(user: UserProfile) {
 }
 
 export async function getProject(user: UserProfile, id: string) {
-  return mutateDb((db) => {
+  return readDb((db) => {
     const project = db.projects.find((p) => p.id === id);
     if (!project || !canViewProject(user, project)) return null;
     return sanitizeProject(user, project);
@@ -51,7 +51,23 @@ export async function createProject(
     extra_preferences: input.extra_preferences,
     additional_notes: input.additional_notes,
     status: "submitted",
-    assets: input.assets || [],
+    assets: (input.assets || [])
+      .filter((asset) => {
+        if (!asset.is_external_link || !asset.file_url) return false;
+        try {
+          const protocol = new URL(asset.file_url).protocol;
+          return protocol === "https:" || protocol === "http:";
+        } catch {
+          return false;
+        }
+      })
+      .map((asset) => ({
+        ...asset,
+        id: asset.id || randomId("asset"),
+        project_id: id,
+        uploaded_by: user.id,
+        is_external_link: true,
+      })),
     versions: [],
     comments: [],
     updates: [
@@ -84,6 +100,14 @@ export async function updateProject(
   id: string,
   patch: Partial<Project>
 ) {
+  const allowedStatuses: ProjectStatus[] = [
+    "submitted", "awaiting_info", "confirmed", "in_production", "internal_review",
+    "ready_for_review", "revision_requested", "finalizing", "delivered", "completed",
+  ];
+  if (patch.status && !allowedStatuses.includes(patch.status)) {
+    throw httpError(400, "Invalid project status.");
+  }
+
   return mutateDb((db) => {
     const project = db.projects.find((p) => p.id === id);
     if (!project) throw httpError(404, "Project not found.");
@@ -98,6 +122,16 @@ export async function updateProject(
       }
       project.updated_at = new Date().toISOString();
       return sanitizeProject(user, project);
+    }
+
+    if (user.role === "editor" && patch.status) {
+      const editorStatuses: ProjectStatus[] = [
+        "awaiting_info", "in_production", "internal_review", "ready_for_review",
+        "revision_requested", "finalizing",
+      ];
+      if (!editorStatuses.includes(patch.status)) {
+        throw httpError(403, "Editors cannot set that project status.");
+      }
     }
 
     if (user.role === "editor") {

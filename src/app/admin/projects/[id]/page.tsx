@@ -93,7 +93,8 @@ function AdminProjectManageContent() {
   }, [projectId]);
 
   useEffect(() => {
-    refreshProject();
+    const firstLoad = window.setTimeout(() => void refreshProject(), 0);
+    return () => window.clearTimeout(firstLoad);
   }, [refreshProject]);
 
   if (isLoading) {
@@ -164,7 +165,7 @@ function AdminProjectManageContent() {
         file_name: deliverableName.trim(),
         file_type: "deliverable",
         file_url: deliverableUrl.trim(),
-        file_size: 450000000,
+        is_external_link: true,
       });
       await api.patchProject(project.id, { status: "delivered" });
       setDeliverableName("");

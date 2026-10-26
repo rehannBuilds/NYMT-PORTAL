@@ -15,9 +15,11 @@ export async function POST(
     if (user.role === "client") throw httpError(403, "Clients cannot upload drafts.");
     const { id } = await context.params;
     const body = await request.json();
-    if (!body.video_url && !body.storage_key) {
-      return json({ error: "A video file is required." }, 400);
+    const storageKey = typeof body.storage_key === "string" ? body.storage_key : "";
+    if (!storageKey.startsWith(`${id}/draft/`) || storageKey.includes("..") || storageKey.includes("\\")) {
+      return json({ error: "Upload a video draft file before saving this version." }, 400);
     }
+    const videoUrl = `/api/media?key=${encodeURIComponent(storageKey)}`;
 
     const result = await mutateDb((db) => {
       const project = db.projects.find((p) => p.id === id);
@@ -29,7 +31,8 @@ export async function POST(
         project.assigned_editor_name = user.full_name;
       }
       project.versions = project.versions || [];
-      const versionNumber = project.versions.length + 1;
+      const versionNumber =
+        Math.max(0, ...project.versions.map((version) => version.version_number)) + 1;
       const isFinal = !!body.is_final_deliverable;
       const isClientReady = user.role === "admin" ? !!body.is_client_ready : true;
       const version: ProjectVersion = {
@@ -37,7 +40,7 @@ export async function POST(
         project_id: id,
         version_number: versionNumber,
         version_title: String(body.version_title || `Draft ${versionNumber}`),
-        video_url: String(body.video_url || ""),
+        video_url: videoUrl,
         thumbnail_url: body.thumbnail_url,
         duration_seconds: Number(body.duration_seconds || 0),
         is_approved_by_admin: user.role === "admin",
@@ -47,7 +50,7 @@ export async function POST(
         created_at: new Date().toISOString(),
         file_name: body.file_name,
         file_size: body.file_size,
-        storage_key: body.storage_key,
+        storage_key: storageKey,
       };
       project.versions.push(version);
       project.updates = project.updates || [];

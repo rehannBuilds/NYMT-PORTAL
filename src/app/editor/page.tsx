@@ -37,7 +37,14 @@ export default function EditorDashboardPage() {
   }, []);
 
   useEffect(() => {
-    fetchProjects();
+    const firstLoad = window.setTimeout(() => void fetchProjects(), 0);
+    const interval = window.setInterval(() => void fetchProjects(), 30_000);
+    window.addEventListener("focus", fetchProjects);
+    return () => {
+      window.clearTimeout(firstLoad);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", fetchProjects);
+    };
   }, [fetchProjects]);
 
   const activeProjects = projects.filter((p) => p.status !== "completed");

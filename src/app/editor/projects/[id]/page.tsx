@@ -80,7 +80,8 @@ function EditorProjectWorkspaceContent() {
   }, [projectId]);
 
   useEffect(() => {
-    refreshProject();
+    const firstLoad = window.setTimeout(() => void refreshProject(), 0);
+    return () => window.clearTimeout(firstLoad);
   }, [refreshProject]);
 
   if (isLoading) {
@@ -216,11 +217,14 @@ function EditorProjectWorkspaceContent() {
             onChange={(e) => handleStatusChange(e.target.value as ProjectStatus)}
             className="bg-[#050505] border border-[#1f2229] px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#FFCC00] uppercase font-mono tracking-wider cursor-pointer"
           >
+            {project.status === "submitted" && <option value="submitted" disabled>Submitted</option>}
+            {project.status === "confirmed" && <option value="confirmed" disabled>Confirmed</option>}
             <option value="in_production">In Production</option>
+            <option value="awaiting_info">Awaiting Information</option>
             <option value="internal_review">Internal Review</option>
             <option value="ready_for_review">Ready for Client Review</option>
             <option value="revision_requested">Revision Requested</option>
-            <option value="delivered">Ready for Delivery</option>
+            <option value="finalizing">Finalizing</option>
           </select>
         </div>
       </div>

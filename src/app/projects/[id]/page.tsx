@@ -71,7 +71,8 @@ function ProjectWorkspaceContent() {
   }, [projectId, selectedVersion]);
 
   useEffect(() => {
-    refreshProject();
+    const firstLoad = window.setTimeout(() => void refreshProject(), 0);
+    return () => window.clearTimeout(firstLoad);
   }, [refreshProject]);
 
   if (isLoading) {
@@ -164,7 +165,7 @@ function ProjectWorkspaceContent() {
         file_name: newAssetName.trim(),
         file_type: newAssetType,
         file_url: newAssetUrl.trim(),
-        file_size: 15000000,
+        is_external_link: true,
       });
 
       setNewAssetName("");

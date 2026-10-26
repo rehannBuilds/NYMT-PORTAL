@@ -53,32 +53,6 @@ export function Navbar() {
             </Link>
 
             {/* Desktop Navigation Links */}
-            {!user && (
-              <div className="hidden md:flex items-center gap-2 text-xs font-mono uppercase tracking-wider">
-                <Link
-                  href="/dashboard"
-                  className="px-3 py-1.5 text-neutral-400 hover:text-white transition flex items-center gap-1.5"
-                >
-                  <LayoutDashboard className="w-3.5 h-3.5 text-[#FFCC00]" />
-                  <span>Client Workspace</span>
-                </Link>
-                <Link
-                  href="/editor"
-                  className="px-3 py-1.5 text-neutral-400 hover:text-white transition flex items-center gap-1.5"
-                >
-                  <Scissors className="w-3.5 h-3.5 text-[#FFCC00]" />
-                  <span>Editor Suite</span>
-                </Link>
-                <Link
-                  href="/admin"
-                  className="px-3 py-1.5 text-neutral-400 hover:text-white transition flex items-center gap-1.5"
-                >
-                  <Shield className="w-3.5 h-3.5 text-[#FFCC00]" />
-                  <span>Admin Control</span>
-                </Link>
-              </div>
-            )}
-
             {user && (
               <div className="hidden md:flex items-center gap-1.5 text-sm font-medium">
                 {role === "client" && (

@@ -12,11 +12,11 @@ export async function POST(request: Request) {
     const email = normalizeEmail(String(body.email || ""));
     const password = String(body.password || "");
 
-    if (!fullName || !isValidEmail(email)) {
+    if (!fullName || fullName.length > 120 || !isValidEmail(email)) {
       return json({ error: "Please enter a valid name and email address." }, 400);
     }
-    if (password.length < 8) {
-      return json({ error: "Password must be at least 8 characters." }, 400);
+    if (password.length < 8 || password.length > 128) {
+      return json({ error: "Password must be between 8 and 128 characters." }, 400);
     }
 
     const allowed = await checkRateLimit(`register:${email}`);
@@ -49,10 +49,12 @@ export async function POST(request: Request) {
       });
     }
 
-    await issueVerification(created.user);
+    const verification = await issueVerification(created.user);
     return json({
       ok: true,
-      message: "Check your email for a verification link to activate your account.",
+      message: verification.delivered
+        ? "Check your email for a verification link to activate your account."
+        : "Your account was created, but the verification email could not be sent. Contact the studio or try resending after email delivery is configured.",
       user: toPublicUser(created.user),
     });
   } catch (error) {

@@ -36,7 +36,14 @@ export default function ClientDashboardPage() {
   }, []);
 
   useEffect(() => {
-    refreshProjects();
+    const firstLoad = window.setTimeout(() => void refreshProjects(), 0);
+    const interval = window.setInterval(() => void refreshProjects(), 30_000);
+    window.addEventListener("focus", refreshProjects);
+    return () => {
+      window.clearTimeout(firstLoad);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshProjects);
+    };
   }, [refreshProjects]);
 
   // Metrics

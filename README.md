@@ -118,3 +118,11 @@ The portal connects natively to Supabase PostgreSQL and Storage:
 - **Client Isolation**: Clients can only see and access their own projects, assets, and approved drafts.
 - **Direct Chat Elimination**: Replaced with asynchronous timestamp comments and structured project update feeds.
 - **Private Cloud Media**: Files in private cloud storage are accessed via secure authenticated URLs.
+
+## Production configuration
+
+The server persists portal state in Neon PostgreSQL (`app_state`, JSONB). The table is created with `CREATE TABLE IF NOT EXISTS` on the first server request; existing state is not reset. Mutations run in a transaction with a row lock so concurrent Vercel instances cannot overwrite each other. Set `POSTGRES_URL` (pooled Neon connection), `BLOB_READ_WRITE_TOKEN` for the existing private `nymt-portal-files` store, `SESSION_SECRET`, and Resend's `RESEND_API_KEY` plus a verified `RESEND_FROM_EMAIL`. Set `NEXT_PUBLIC_APP_URL` to the site's public origin when it cannot be inferred from `VERCEL_URL`.
+
+Generate a separate random `SESSION_SECRET` for local, preview, and production. Rotate any previously exposed value. Never commit `.env.local` or put server credentials in `NEXT_PUBLIC_*` variables. Public signups create unverified client accounts; editors should be created by an administrator and admins must be provisioned through an existing admin account or the optional one-time `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` environment pair.
+
+Vercel Blob uploads use the private client upload flow with multipart transfer, a 1 GB draft limit, and a 200 MB asset limit. Video and asset reads pass through the authenticated `/api/media` route. The database stores the Blob pathname and metadata; local filesystem uploads are not used.

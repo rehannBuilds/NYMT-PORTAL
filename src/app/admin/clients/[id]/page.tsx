@@ -63,7 +63,14 @@ function ClientDetailContent() {
   }, [clientId, selectedProjectId]);
 
   useEffect(() => {
-    refreshData();
+    const firstLoad = window.setTimeout(() => void refreshData(), 0);
+    const interval = window.setInterval(() => void refreshData(), 30_000);
+    window.addEventListener("focus", refreshData);
+    return () => {
+      window.clearTimeout(firstLoad);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshData);
+    };
   }, [refreshData]);
 
   const activeProject =

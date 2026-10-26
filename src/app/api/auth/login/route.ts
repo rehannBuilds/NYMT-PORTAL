@@ -26,6 +26,10 @@ export async function POST(request: Request) {
       return json({ error: "Invalid email or password." }, 401);
     }
 
+    if (!user.email_verified) {
+      return json({ error: "Please verify your email before signing in." }, 403);
+    }
+
     await createSession(user.id);
     return json({ ok: true, user: toPublicUser(user) });
   } catch (error) {

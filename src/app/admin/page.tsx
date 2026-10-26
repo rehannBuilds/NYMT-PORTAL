@@ -63,7 +63,14 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    fetchData();
+    const firstLoad = window.setTimeout(() => void fetchData(), 0);
+    const interval = window.setInterval(() => void fetchData(), 30_000);
+    window.addEventListener("focus", fetchData);
+    return () => {
+      window.clearTimeout(firstLoad);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", fetchData);
+    };
   }, [fetchData]);
 
   // Global Overview Metrics

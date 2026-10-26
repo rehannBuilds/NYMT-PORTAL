@@ -15,6 +15,21 @@ export async function POST(
     if (!user.email_verified) throw httpError(403, "Verify your email to continue.");
     const { id } = await context.params;
     const body = await request.json();
+    const submittedFileUrl = String(body.file_url || "").trim();
+    const storageKey = typeof body.storage_key === "string" ? body.storage_key : undefined;
+    let safeExternalUrl = false;
+    if (body.is_external_link === true) {
+      try {
+        const parsed = new URL(submittedFileUrl);
+        safeExternalUrl = parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        safeExternalUrl = false;
+      }
+    }
+    if ((!safeExternalUrl && (!storageKey || !storageKey.startsWith(`${id}/asset/`) || storageKey.includes("..") || storageKey.includes("\\"))) || (safeExternalUrl && !submittedFileUrl)) {
+      return json({ error: "Choose an uploaded file or provide a valid reference link." }, 400);
+    }
+    const fileUrl = safeExternalUrl ? submittedFileUrl : `/api/media?key=${encodeURIComponent(storageKey!)}`;
 
     const asset = await mutateDb((db) => {
       const project = db.projects.find((p) => p.id === id);
@@ -26,12 +41,12 @@ export async function POST(
         project_id: id,
         file_name: String(body.file_name || "Untitled"),
         file_type: body.file_type || "other",
-        file_url: String(body.file_url || ""),
+        file_url: fileUrl,
         file_size: body.file_size,
         uploaded_by: user.id,
         uploaded_at: new Date().toISOString(),
-        is_external_link: !!body.is_external_link,
-        storage_key: body.storage_key,
+        is_external_link: safeExternalUrl,
+        storage_key: storageKey,
       };
       project.assets = project.assets || [];
       project.assets.push(item);
