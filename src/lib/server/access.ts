@@ -48,9 +48,10 @@ export function getVersionReleaseFlags(
   requested: { isClientReady?: unknown; isFinalDeliverable?: unknown }
 ) {
   const isAdmin = role === "admin";
+  const isFinalDeliverable = isAdmin && requested.isFinalDeliverable === true;
   return {
-    isClientReady: isAdmin && requested.isClientReady === true,
-    isFinalDeliverable: isAdmin && requested.isFinalDeliverable === true,
+    isClientReady: isAdmin && (requested.isClientReady === true || isFinalDeliverable),
+    isFinalDeliverable,
   };
 }
 

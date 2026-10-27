@@ -18,21 +18,20 @@ export function appUrl() {
 
 export async function issueVerification(user: StoredUser) {
   const token = randomToken();
+  const now = new Date();
   const record = {
     id: randomId("verif"),
     user_id: user.id,
     token_hash: sha256(token),
-    expires_at: new Date(Date.now() + TOKEN_TTL_MS).toISOString(),
-    created_at: new Date().toISOString(),
+    expires_at: new Date(now.getTime() + TOKEN_TTL_MS).toISOString(),
+    created_at: now.toISOString(),
   };
   const url = `${appUrl()}/verify?token=${encodeURIComponent(token)}`;
 
   await mutateDb((db) => {
-    for (const previous of db.verification_tokens) {
-      if (previous.user_id === user.id && !previous.used_at) {
-        previous.used_at = new Date().toISOString();
-      }
-    }
+    db.verification_tokens = db.verification_tokens.filter(
+      (previous) => new Date(previous.expires_at).getTime() > now.getTime()
+    );
     db.verification_tokens.push(record);
     db.mail_outbox.unshift({
       id: randomId("mail"),
@@ -49,6 +48,16 @@ export async function issueVerification(user: StoredUser) {
     "Verify your NYMT Videos account",
     `Confirm your email to activate your NYMT Videos portal.\n\n${url}\n\nThis link expires in 24 hours.`
   );
+  await mutateDb((db) => {
+    for (const previous of db.verification_tokens) {
+      if (previous.user_id === user.id && previous.id !== record.id && !previous.used_at && delivery.accepted) {
+        previous.used_at = new Date().toISOString();
+      }
+      if (previous.id === record.id && !delivery.accepted && !previous.used_at) {
+        previous.used_at = new Date().toISOString();
+      }
+    }
+  }).catch(() => console.error("Verification token cleanup failed"));
   return delivery;
 }
 
@@ -65,20 +74,28 @@ export async function issuePasswordReset(user: StoredUser) {
   const url = `${appUrl()}/reset-password?token=${encodeURIComponent(token)}`;
 
   await mutateDb((db) => {
-    for (const previous of db.password_reset_tokens) {
-      if (previous.user_id === user.id && !previous.used_at) {
-        previous.used_at = now.toISOString();
-      }
-    }
+    db.password_reset_tokens = db.password_reset_tokens.filter(
+      (previous) => new Date(previous.expires_at).getTime() > now.getTime()
+    );
     db.password_reset_tokens.push(record);
-    db.password_reset_tokens = db.password_reset_tokens.slice(-500);
   });
 
-  return deliverEmail(
+  const delivery = await deliverEmail(
     user.email,
     "Reset your NYMT Videos password",
     `Use this link to reset your NYMT Videos password.\n\n${url}\n\nThis link expires in 30 minutes. If you did not request a reset, ignore this message.`
   );
+  await mutateDb((db) => {
+    for (const previous of db.password_reset_tokens) {
+      if (previous.user_id === user.id && previous.id !== record.id && !previous.used_at && delivery.accepted) {
+        previous.used_at = new Date().toISOString();
+      }
+      if (previous.id === record.id && !delivery.accepted && !previous.used_at) {
+        previous.used_at = new Date().toISOString();
+      }
+    }
+  }).catch(() => console.error("Password reset token cleanup failed"));
+  return delivery;
 }
 
 export async function consumePasswordResetToken(token: string, password: string): Promise<boolean> {
