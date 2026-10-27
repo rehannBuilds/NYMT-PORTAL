@@ -4,6 +4,7 @@ import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { dashboardForRole } from "@/lib/auth-routing";
 import {
   Film,
   Lock,
@@ -34,14 +35,8 @@ function LoginFormContent() {
 
     try {
       const loggedUser = await login(email.trim(), password);
-      if (loggedUser.role === "admin") {
-        router.push("/admin");
-      } else if (loggedUser.role === "editor") {
-        router.push("/editor");
-      } else {
-        // The server role is authoritative; clients always enter their own workspace.
-        router.push("/dashboard");
-      }
+      // The server role is authoritative; clients always enter their own workspace.
+      router.push(dashboardForRole(loggedUser.role));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Invalid email or password.";
       setErrorMessage(msg);

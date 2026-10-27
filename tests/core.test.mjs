@@ -5,6 +5,7 @@ import Module from "node:module";
 import test from "node:test";
 import ts from "typescript";
 import { fileURLToPath } from "node:url";
+import { OWNER_ACCOUNTS, hashProvisioningPassword, reconcileOwnerAccounts } from "../scripts/provision-owner-accounts.mjs";
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 
@@ -57,6 +58,46 @@ const responseHelpers = {
 const access = loadTypeScript("src/lib/server/access.ts");
 const crypto = loadTypeScript("src/lib/server/crypto.ts");
 const postgresUrl = loadTypeScript("src/lib/server/postgres-url.ts");
+const authRouting = loadTypeScript("src/lib/auth-routing.ts");
+
+test("owner provisioning is allowlisted, idempotent, and preserves existing passwords and project history", async () => {
+  const state = {
+    users: [{ id: "existing-admin", email: "videosnymt@gmail.com", full_name: "Original Name", role: "client", email_verified: false, password_hash: "scrypt$existing$hash", created_at: "2020-01-01T00:00:00.000Z" }],
+    projects: [{ id: "historic-project", client_id: "existing-admin" }],
+  };
+  const supplied = Object.fromEntries(OWNER_ACCOUNTS.map((account) => [account.email, hashProvisioningPassword("initial-password-123", "fixed-test-salt") ]));
+  let nextId = 0;
+  const first = reconcileOwnerAccounts(state, supplied, "2026-10-27T00:00:00.000Z", () => `new-user-${++nextId}`);
+  assert.deepEqual(OWNER_ACCOUNTS.map(({ email, role }) => ({ email, role })), [
+    { email: "videosnymt@gmail.com", role: "admin" },
+    { email: "neymattstudios@gmail.com", role: "editor" },
+    { email: "r9606063@gmail.com", role: "client" },
+  ]);
+  assert.equal(state.users.length, 3);
+  assert.equal(state.users[0].role, "admin");
+  assert.equal(state.users[0].email_verified, true);
+  assert.equal(state.users[0].password_hash, "scrypt$existing$hash");
+  assert.equal(state.projects[0].client_id, "existing-admin");
+  assert.equal(state.users[1].email_verified, true);
+  assert.match(state.users[1].password_hash, /^scrypt\$/);
+  assert.equal(state.users[1].password_hash.includes("initial-password-123"), false);
+  assert.equal(await crypto.verifyPassword("initial-password-123", state.users[1].password_hash), true);
+  assert.equal(first.filter((item) => item.created).length, 2);
+
+  const ids = state.users.map((user) => user.id);
+  const hashes = state.users.map((user) => user.password_hash);
+  const second = reconcileOwnerAccounts(state, Object.fromEntries(OWNER_ACCOUNTS.map((account) => [account.email, "scrypt$new$hash"])), "2026-10-28T00:00:00.000Z");
+  assert.equal(state.users.length, 3);
+  assert.deepEqual(state.users.map((user) => user.id), ids);
+  assert.deepEqual(state.users.map((user) => user.password_hash), hashes);
+  assert.equal(second.every((item) => !item.created && item.passwordPreserved), true);
+});
+
+test("login role routing selects the dashboard from the server-returned role", () => {
+  assert.equal(authRouting.dashboardForRole("admin"), "/admin");
+  assert.equal(authRouting.dashboardForRole("editor"), "/editor");
+  assert.equal(authRouting.dashboardForRole("client"), "/dashboard");
+});
 
 const clientA = { id: "client-a", role: "client", email_verified: true };
 const clientB = { id: "client-b", role: "client", email_verified: true };
@@ -192,13 +233,14 @@ test("registration validates input, persists an unverified client, and does not 
   assert.equal(bootstrapCalls, 0);
   assert.equal(mutationCalls, 0);
 
-  const payload = JSON.stringify({ fullName: "Test Client", email: "client@example.invalid", password: "sample-test-password-42" });
+  const payload = JSON.stringify({ fullName: "Test Client", email: "client@example.invalid", password: "sample-test-password-42", role: "admin", email_verified: true });
   const created = await registerRoute.POST(makeRequest(payload));
   const createdBody = await created.json();
   assert.equal(created.status, 201);
   assert.equal(createdBody.email_status, "accepted");
   assert.equal(createdBody.user.role, "client");
   assert.equal(createdBody.user.email_verified, false);
+  assert.equal(createdBody.user.role, "client");
   assert.equal(state.users[0].password_hash.startsWith("scrypt$"), true);
   assert.equal(JSON.stringify(createdBody).includes("password_hash"), false);
   assert.equal(providerCalls, 1);

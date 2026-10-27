@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { dashboardForRole } from "@/lib/auth-routing";
 
 function ActivateContent() {
   const params = useSearchParams();
@@ -25,7 +26,7 @@ function ActivateContent() {
       await api.activateAccount(token, password);
       await refreshUser();
       const user = await api.me().then((result) => result.user);
-      router.replace(user?.role === "admin" ? "/admin" : user?.role === "editor" ? "/editor" : "/dashboard");
+      router.replace(dashboardForRole(user?.role || "client"));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to activate this account.");
     } finally { setBusy(false); }
