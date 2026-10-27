@@ -5,12 +5,35 @@ import { errorResponse, json } from "@/lib/server/http";
 
 export async function POST(request: Request) {
   try {
-    await ensureBootstrapAdmin();
-    const body = await request.json();
-    const fullName = String(body.fullName || "").trim();
-    const company = String(body.company || "").trim();
-    const email = normalizeEmail(String(body.email || ""));
-    const password = String(body.password || "");
+    const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    if (contentType !== "application/json") {
+      return json({ error: "Send registration details as JSON." }, 415);
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "The registration request contains invalid JSON." }, 400);
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({ error: "The registration request must be a JSON object." }, 400);
+    }
+
+    const input = body as Record<string, unknown>;
+    if (
+      typeof input.fullName !== "string" ||
+      typeof input.email !== "string" ||
+      typeof input.password !== "string" ||
+      (input.company !== undefined && typeof input.company !== "string")
+    ) {
+      return json({ error: "Name, email, and password must be text values." }, 400);
+    }
+
+    const fullName = input.fullName.trim();
+    const company = (input.company as string | undefined)?.trim() || "";
+    const email = normalizeEmail(input.email);
+    const password = input.password;
 
     if (!fullName || fullName.length > 120 || !isValidEmail(email)) {
       return json({ error: "Please enter a valid name and email address." }, 400);
@@ -18,6 +41,8 @@ export async function POST(request: Request) {
     if (password.length < 8 || password.length > 128) {
       return json({ error: "Password must be between 8 and 128 characters." }, 400);
     }
+
+    await ensureBootstrapAdmin();
 
     const allowed = await checkRateLimit(`register:${email}`);
     if (!allowed) {
