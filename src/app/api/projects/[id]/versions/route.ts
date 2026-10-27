@@ -1,4 +1,4 @@
-import { canMutateProject, httpError, sanitizeProject } from "@/lib/server/access";
+import { canMutateProject, getVersionReleaseFlags, httpError, isValidProjectStorageKey, nextVersionNumber, sanitizeProject } from "@/lib/server/access";
 import { randomId } from "@/lib/server/crypto";
 import { mutateDb } from "@/lib/server/db";
 import { errorResponse, json } from "@/lib/server/http";
@@ -16,7 +16,7 @@ export async function POST(
     const { id } = await context.params;
     const body = await request.json();
     const storageKey = typeof body.storage_key === "string" ? body.storage_key : "";
-    if (!storageKey.startsWith(`${id}/draft/`) || storageKey.includes("..") || storageKey.includes("\\")) {
+    if (!isValidProjectStorageKey(id, "draft", storageKey)) {
       return json({ error: "Upload a video draft file before saving this version." }, 400);
     }
     const videoUrl = `/api/media?key=${encodeURIComponent(storageKey)}`;
@@ -27,10 +27,12 @@ export async function POST(
         throw httpError(404, "Project not found.");
       }
       project.versions = project.versions || [];
-      const versionNumber =
-        Math.max(0, ...project.versions.map((version) => version.version_number)) + 1;
-      const isFinal = !!body.is_final_deliverable;
-      const isClientReady = !!body.is_client_ready;
+      const versionNumber = nextVersionNumber(project.versions);
+      // Editors submit drafts for internal review; only an admin can release them to a client.
+      const { isFinalDeliverable: isFinal, isClientReady } = getVersionReleaseFlags(user.role, {
+        isFinalDeliverable: body.is_final_deliverable,
+        isClientReady: body.is_client_ready,
+      });
       const version: ProjectVersion = {
         id: randomId("ver"),
         project_id: id,

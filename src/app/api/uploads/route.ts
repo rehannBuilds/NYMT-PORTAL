@@ -1,6 +1,6 @@
 
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { canMutateProject, canViewProject, httpError } from "@/lib/server/access";
+import { canMutateProject, canViewProject, httpError, isValidProjectStorageKey } from "@/lib/server/access";
 import { mutateDb } from "@/lib/server/db";
 import { errorResponse, json } from "@/lib/server/http";
 import {
@@ -45,9 +45,7 @@ export async function POST(request: Request) {
           throw new Error("Invalid project or upload type.");
         }
 
-        const expectedPrefix = `${projectId}/${kind}/`;
-
-        if (!pathname.startsWith(expectedPrefix) || pathname.includes("..") || pathname.includes("\\")) {
+        if (!isValidProjectStorageKey(projectId, kind as "draft" | "asset", pathname)) {
           throw new Error("Invalid file path.");
         }
 

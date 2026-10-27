@@ -1,4 +1,4 @@
-import { canComment, httpError } from "@/lib/server/access";
+import { canComment, canReviewVersion, formatVideoTimestamp, httpError, isValidTimestampSeconds } from "@/lib/server/access";
 import { randomId } from "@/lib/server/crypto";
 import { mutateDb } from "@/lib/server/db";
 import { errorResponse, json } from "@/lib/server/http";
@@ -16,8 +16,12 @@ export async function POST(
     const body = await request.json();
     const commentText = String(body.comment || "").trim();
     const versionId = String(body.version_id || "");
-    if (!commentText || !versionId) {
+    const timestampSeconds = body.timestamp_seconds;
+    if (!commentText || commentText.length > 5000 || !versionId) {
       return json({ error: "A comment and draft version are required." }, 400);
+    }
+    if (!isValidTimestampSeconds(timestampSeconds)) {
+      return json({ error: "Choose a valid timestamp in the video." }, 400);
     }
 
     const comment = await mutateDb((db) => {
@@ -27,7 +31,7 @@ export async function POST(
       }
       const version = (project.versions || []).find((v) => v.id === versionId);
       if (!version) throw httpError(400, "That draft version was not found.");
-      if (user.role === "client" && !version.is_client_ready) {
+      if (!canReviewVersion(user, version)) {
         throw httpError(403, "This draft is not available for review yet.");
       }
       const item: FeedbackComment = {
@@ -38,8 +42,8 @@ export async function POST(
         author_name: user.full_name,
         author_role: user.role,
         author_avatar: user.avatar_url,
-        timestamp_seconds: Number(body.timestamp_seconds || 0),
-        timestamp_formatted: String(body.timestamp_formatted || "00:00"),
+        timestamp_seconds: Math.floor(timestampSeconds),
+        timestamp_formatted: formatVideoTimestamp(timestampSeconds),
         comment: commentText,
         is_resolved: false,
         created_at: new Date().toISOString(),

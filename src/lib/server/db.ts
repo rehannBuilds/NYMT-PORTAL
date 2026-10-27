@@ -6,6 +6,7 @@ const EMPTY_DB: AppDatabase = {
   users: [],
   projects: [],
   verification_tokens: [],
+  password_reset_tokens: [],
   mail_outbox: [],
   rate_limits: [],
 };
@@ -31,6 +32,7 @@ function parseState(value: unknown): AppDatabase {
     users: Array.isArray(db.users) ? db.users : [],
     projects: Array.isArray(db.projects) ? db.projects : [],
     verification_tokens: Array.isArray(db.verification_tokens) ? db.verification_tokens : [],
+    password_reset_tokens: Array.isArray(db.password_reset_tokens) ? db.password_reset_tokens : [],
     mail_outbox: Array.isArray(db.mail_outbox)
       ? db.mail_outbox.map((entry) => {
           const safeEntry = { ...entry } as typeof entry & {

@@ -1,8 +1,9 @@
-import { randomId, randomToken, sha256 } from "./crypto";
+import { hashPassword, randomId, randomToken, sha256 } from "./crypto";
 import { mutateDb } from "./db";
 import { StoredUser } from "./types";
 
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 24;
+const PASSWORD_RESET_TTL_MS = 1000 * 60 * 30;
 
 export function appUrl() {
   const deploymentUrl = process.env.VERCEL_URL
@@ -43,8 +44,63 @@ export async function issueVerification(user: StoredUser) {
     db.mail_outbox = db.mail_outbox.slice(0, 50);
   });
 
-  const delivery = await deliverEmail(user.email, "Verify your NYMT Videos account", url);
+  const delivery = await deliverEmail(
+    user.email,
+    "Verify your NYMT Videos account",
+    `Confirm your email to activate your NYMT Videos portal.\n\n${url}\n\nThis link expires in 24 hours.`
+  );
   return delivery;
+}
+
+export async function issuePasswordReset(user: StoredUser) {
+  const token = randomToken();
+  const now = new Date();
+  const record = {
+    id: randomId("reset"),
+    user_id: user.id,
+    token_hash: sha256(token),
+    expires_at: new Date(now.getTime() + PASSWORD_RESET_TTL_MS).toISOString(),
+    created_at: now.toISOString(),
+  };
+  const url = `${appUrl()}/reset-password?token=${encodeURIComponent(token)}`;
+
+  await mutateDb((db) => {
+    for (const previous of db.password_reset_tokens) {
+      if (previous.user_id === user.id && !previous.used_at) {
+        previous.used_at = now.toISOString();
+      }
+    }
+    db.password_reset_tokens.push(record);
+    db.password_reset_tokens = db.password_reset_tokens.slice(-500);
+  });
+
+  return deliverEmail(
+    user.email,
+    "Reset your NYMT Videos password",
+    `Use this link to reset your NYMT Videos password.\n\n${url}\n\nThis link expires in 30 minutes. If you did not request a reset, ignore this message.`
+  );
+}
+
+export async function consumePasswordResetToken(token: string, password: string): Promise<boolean> {
+  const tokenHash = sha256(token);
+  const now = new Date();
+  return mutateDb(async (db) => {
+    const record = db.password_reset_tokens.find((item) => item.token_hash === tokenHash);
+    if (!record || record.used_at || new Date(record.expires_at).getTime() <= now.getTime()) {
+      return false;
+    }
+
+    const user = db.users.find((item) => item.id === record.user_id);
+    if (!user) return false;
+
+    user.password_hash = await hashPassword(password);
+    user.session_version = (user.session_version ?? 0) + 1;
+    record.used_at = now.toISOString();
+    for (const other of db.password_reset_tokens) {
+      if (other.user_id === user.id && !other.used_at) other.used_at = now.toISOString();
+    }
+    return true;
+  });
 }
 
 type EmailDeliveryResult =
@@ -60,7 +116,7 @@ function resendFailureMessage(status: number) {
   return `Resend did not accept the email request (HTTP ${status}). Check the Resend Logs for details.`;
 }
 
-async function deliverEmail(to: string, subject: string, verificationUrl: string): Promise<EmailDeliveryResult> {
+async function deliverEmail(to: string, subject: string, text: string): Promise<EmailDeliveryResult> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   if (!key || !from) {
@@ -84,7 +140,7 @@ async function deliverEmail(to: string, subject: string, verificationUrl: string
         from,
         to,
         subject,
-        text: `Confirm your email to activate your NYMT Videos portal.\n\n${verificationUrl}\n\nThis link expires in 24 hours.`,
+        text,
       }),
     });
     const result = await response.json().catch(() => null) as { id?: unknown; name?: unknown } | null;

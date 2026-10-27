@@ -11,6 +11,7 @@ import {
 
 export interface StoredUser extends UserProfile {
   password_hash: string;
+  session_version?: number;
 }
 
 export interface VerificationRecord {
@@ -21,6 +22,8 @@ export interface VerificationRecord {
   used_at?: string;
   created_at: string;
 }
+
+export type PasswordResetRecord = VerificationRecord;
 
 export interface MailMessage {
   id: string;
@@ -41,6 +44,7 @@ export interface AppDatabase {
   users: StoredUser[];
   projects: Project[];
   verification_tokens: VerificationRecord[];
+  password_reset_tokens: PasswordResetRecord[];
   mail_outbox: MailMessage[];
   rate_limits: RateLimitBucket[];
 }

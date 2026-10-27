@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "crypto";
 import { readDb, toPublicUser } from "./db";
 import { PublicUser } from "./types";
+import { isSessionVersionCurrent } from "./access";
 
 const COOKIE = "nymt_session";
 const MAX_AGE = 60 * 60 * 24 * 14;
@@ -23,10 +24,10 @@ function sign(payload: string, secret: string) {
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
 
-export async function createSession(userId: string) {
+export async function createSession(userId: string, sessionVersion = 0) {
   const secret = await getSecret();
   const exp = Date.now() + MAX_AGE * 1000;
-  const payload = Buffer.from(JSON.stringify({ userId, exp })).toString(
+  const payload = Buffer.from(JSON.stringify({ userId, exp, sessionVersion })).toString(
     "base64url"
   );
   const token = `${payload}.${sign(payload, secret)}`;
@@ -68,15 +69,18 @@ export async function getSessionUser(): Promise<PublicUser | null> {
     ) as {
       userId: string;
       exp: number;
+      sessionVersion?: number;
     };
 
     if (!data.exp || data.exp < Date.now()) return null;
 
-    const user = await readDb(
-      (db) => db.users.find((u) => u.id === data.userId) || null
-    );
+    const user = await readDb((db) => db.users.find((u) => u.id === data.userId) || null);
 
-    if (!user || !user.email_verified) return null;
+    if (
+      !user ||
+      !user.email_verified ||
+      !isSessionVersionCurrent(data.sessionVersion, user.session_version)
+    ) return null;
 
     return toPublicUser(user);
   } catch {

@@ -16,7 +16,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const PUBLIC_ROUTES = ["/", "/login", "/signup", "/verify", "/verify-email"];
+const PUBLIC_ROUTES = ["/", "/login", "/signup", "/verify", "/verify-email", "/forgot-password", "/reset-password"];
 
 function RouteGuard() {
   const pathname = usePathname();
