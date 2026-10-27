@@ -53,6 +53,12 @@ export const api = {
       body: JSON.stringify({ token }),
     }),
 
+  activateAccount: (token: string, password: string) =>
+    request<{ ok: boolean }>("/api/auth/activate", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    }),
+
   resend: (email?: string) =>
     request<{ message: string }>("/api/auth/resend", {
       method: "POST",
@@ -143,19 +149,24 @@ export const api = {
       method: "POST",
     }),
 
+  approveVersion: (projectId: string, versionId: string) =>
+    request(`/api/projects/${projectId}/versions/${versionId}/approve`, { method: "POST" }),
+
   users: () => request<{ users: UserProfile[] }>("/api/users"),
 
   createUser: (payload: {
     fullName: string;
     email: string;
-    password: string;
     role: UserRole;
     company?: string;
   }) =>
-    request<{ user: UserProfile }>("/api/users", {
+    request<{ user: UserProfile; email_status: string; message: string }>("/api/users", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  resendUserActivation: (id: string) =>
+    request<{ email_status: string; message: string }>(`/api/users/${id}/invite`, { method: "POST" }),
 
   patchUser: (id: string, payload: Partial<UserProfile>) =>
     request(`/api/users/${id}`, {

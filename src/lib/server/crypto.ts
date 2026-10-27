@@ -24,8 +24,9 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(
   password: string,
-  stored: string
+  stored: string | undefined
 ): Promise<boolean> {
+  if (!stored) return false;
   const [algo, salt, hash] = stored.split("$");
   if (algo !== "scrypt" || !salt || !hash) return false;
   const derived = (await scrypt(password, salt, 64)) as Buffer;

@@ -16,7 +16,6 @@ import {
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get("redirect") || "/dashboard";
   const accessDenied = searchParams.get("denied");
 
   const { login } = useAuth();
@@ -40,7 +39,8 @@ function LoginFormContent() {
       } else if (loggedUser.role === "editor") {
         router.push("/editor");
       } else {
-        router.push(redirectUrl);
+        // The server role is authoritative; clients always enter their own workspace.
+        router.push("/dashboard");
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Invalid email or password.";

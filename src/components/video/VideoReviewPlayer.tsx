@@ -248,13 +248,13 @@ export function VideoReviewPlayer({
                   Request Revisions
                 </button>
               )}
-              {onApproveVersion && (
+              {onApproveVersion && currentVersion.is_final_deliverable && (
                 <button
                   onClick={handleApprove}
                   className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Approve Draft</span>
+                  <span>Approve Final Version</span>
                 </button>
               )}
             </>

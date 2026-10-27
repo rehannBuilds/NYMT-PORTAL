@@ -10,7 +10,7 @@ import {
 } from "@/lib/types";
 
 export interface StoredUser extends UserProfile {
-  password_hash: string;
+  password_hash?: string;
   session_version?: number;
 }
 
@@ -21,6 +21,7 @@ export interface VerificationRecord {
   expires_at: string;
   used_at?: string;
   created_at: string;
+  purpose?: "email_verification" | "account_activation";
 }
 
 export type PasswordResetRecord = VerificationRecord;

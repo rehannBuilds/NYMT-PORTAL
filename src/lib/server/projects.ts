@@ -116,7 +116,9 @@ export async function updateProject(
     }
 
     if (user.role === "client") {
-      const allowedStatus = ["revision_requested", "completed"];
+      if (patch.status === "completed") throw httpError(403, "Approve a specific released final version to complete this project.");
+      // Completion must go through the version-specific approval endpoint.
+      const allowedStatus = ["revision_requested"];
       if (patch.status && allowedStatus.includes(patch.status)) {
         project.status = patch.status;
       }

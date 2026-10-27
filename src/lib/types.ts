@@ -9,6 +9,7 @@ export interface UserProfile {
   avatar_url?: string;
   created_at: string;
   email_verified: boolean;
+  activation_pending?: boolean;
 }
 
 export type ProjectStatus =

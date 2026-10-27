@@ -96,6 +96,7 @@ export function toPublicUser(user: StoredUser) {
     avatar_url: user.avatar_url,
     created_at: user.created_at,
     email_verified: user.email_verified,
+    activation_pending: !user.email_verified && !user.password_hash,
   };
 }
 

@@ -121,6 +121,48 @@ test("project service assigns projects only through admin and ignores client own
   assert.equal(created.assigned_editor_id, undefined);
 });
 
+test("admin provisioning creates an unverified passwordless account and only admin can invoke it", async () => {
+  const state = { users: [] };
+  let activationCalls = 0;
+  const route = loadTypeScriptWithMocks("src/app/api/users/route.ts", {
+    "@/lib/server/access": { httpError: access.httpError },
+    "@/lib/server/crypto": { ...crypto, randomId: () => "usr-invited" },
+    "@/lib/server/db": {
+      readDb: async (callback) => callback(state),
+      mutateDb: async (callback) => callback(state),
+      toPublicUser: (user) => ({ ...user }),
+    },
+    "@/lib/server/email": {
+      checkRateLimit: async () => true,
+      issueAccountActivation: async (user) => { activationCalls += 1; assert.equal(user.email_verified, false); return { accepted: true }; },
+    },
+    "@/lib/server/http": responseHelpers,
+    "@/lib/server/session": { requireUser: async () => admin },
+  });
+  const request = (payload) => new Request("https://preview.example.invalid/api/users", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  });
+  const response = await route.POST(request({ fullName: "Test Editor", email: "editor@example.test", role: "editor" }));
+  assert.equal(response.status, 201);
+  assert.equal(state.users[0].role, "editor");
+  assert.equal(state.users[0].email_verified, false);
+  assert.equal(state.users[0].password_hash, undefined);
+  assert.equal(activationCalls, 1);
+
+  const deniedRoute = loadTypeScriptWithMocks("src/app/api/users/route.ts", {
+    "@/lib/server/access": { httpError: access.httpError },
+    "@/lib/server/crypto": crypto,
+    "@/lib/server/db": { readDb: async (callback) => callback(state), mutateDb: async (callback) => callback(state), toPublicUser: (user) => user },
+    "@/lib/server/email": { checkRateLimit: async () => true, issueAccountActivation: async () => { activationCalls += 1; return { accepted: true }; } },
+    "@/lib/server/http": responseHelpers,
+    "@/lib/server/session": { requireUser: async () => editorA },
+  });
+  const denied = await deniedRoute.POST(request({ fullName: "Admin", email: "admin@example.test", role: "admin" }));
+  assert.equal(denied.status, 403);
+  assert.equal(state.users.length, 1);
+  assert.equal(activationCalls, 1);
+});
+
 test("registration validates input, persists an unverified client, and does not resend for duplicates", async () => {
   const state = { users: [] };
   let providerCalls = 0;
@@ -242,6 +284,23 @@ test("verification tokens are hashed, expire, activate once, and establish a ses
   }));
   assert.equal(response.status, 200);
   assert.equal(sessionUserId, "client-a");
+});
+
+test("account activation sets a user-chosen password and consumes the invite token once", async () => {
+  const user = { id: "invite-user", email: "invite@example.test", email_verified: false };
+  const token = "activation-token";
+  const state = { users: [user], verification_tokens: [{ id: "invite", user_id: user.id, token_hash: crypto.sha256(token), expires_at: new Date(Date.now() + 60_000).toISOString(), created_at: new Date().toISOString(), purpose: "account_activation" }] };
+  const email = loadTypeScriptWithMocks("src/lib/server/email.ts", {
+    "./crypto": crypto,
+    "./db": { mutateDb: async (callback) => callback(state) },
+  });
+  const activated = await email.consumeAccountActivation(token, "User chosen password 88");
+  assert.equal(activated, user.id);
+  assert.equal(user.email_verified, true);
+  assert.match(user.password_hash, /^scrypt\$/);
+  assert.equal(user.password_hash.includes("User chosen password 88"), false);
+  assert.ok(state.verification_tokens[0].used_at);
+  assert.equal(await email.consumeAccountActivation(token, "another password 88"), null);
 });
 
 test("client project serialization excludes private notes, editor identity, and unreleased drafts", () => {
@@ -381,6 +440,35 @@ test("version API preserves history, keeps editor drafts internal, and releases 
   assert.equal(adminBody.version.is_client_ready, true);
   assert.equal(state.projects[0].status, "delivered");
   assert.equal(state.projects[0].versions.length, 4);
+});
+
+test("only the owning client can approve an admin-released final version, and arbitrary completion is rejected", async () => {
+  const approvedFinal = { id: "final-v", version_number: 3, is_client_ready: true, is_final_deliverable: true, is_approved_by_admin: true };
+  const state = { projects: [{ ...structuredClone(project), status: "ready_for_review", versions: [approvedFinal] }] };
+  let currentUser = clientA;
+  const route = loadTypeScriptWithMocks("src/app/api/projects/[id]/versions/[versionId]/approve/route.ts", {
+    "@/lib/server/access": access,
+    "@/lib/server/db": { mutateDb: async (callback) => callback(state) },
+    "@/lib/server/http": responseHelpers,
+    "@/lib/server/session": { requireUser: async () => currentUser },
+  });
+  const context = { params: Promise.resolve({ id: "project-a", versionId: "final-v" }) };
+  const response = await route.POST(new Request("https://preview.example.invalid"), context);
+  assert.equal(response.status, 200);
+  assert.equal(state.projects[0].status, "completed");
+
+  state.projects[0].status = "ready_for_review";
+  currentUser = clientB;
+  const crossClient = await route.POST(new Request("https://preview.example.invalid"), context);
+  assert.equal(crossClient.status, 404);
+  assert.equal(state.projects[0].status, "ready_for_review");
+
+  const projectsModule = loadTypeScriptWithMocks("src/lib/server/projects.ts", {
+    "./access": access,
+    "./crypto": crypto,
+    "./db": { mutateDb: async (callback) => callback(state), readDb: async (callback) => callback(state) },
+  });
+  await assert.rejects(() => projectsModule.updateProject(clientA, "project-a", { status: "completed" }), /specific released final version/);
 });
 
 test("passwords are salted, hashed, and verified without storing plaintext", async () => {

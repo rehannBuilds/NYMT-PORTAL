@@ -182,6 +182,10 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          <Link href="/admin/users" className="inline-flex items-center gap-2 border border-[#1f2229] bg-[#0e0f13] px-4 py-2.5 text-sm text-neutral-200 transition hover:border-[#FFCC00]">
+            <Users className="h-4 w-4" />
+            <span>Manage Accounts</span>
+          </Link>
           <button
             onClick={() => {
               setIsLoading(true);

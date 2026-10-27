@@ -61,6 +61,61 @@ export async function issueVerification(user: StoredUser) {
   return delivery;
 }
 
+/** Create an admin-issued, single-use activation link; activation sets the user's own password. */
+export async function issueAccountActivation(user: StoredUser) {
+  const token = randomToken();
+  const now = new Date();
+  const record = {
+    id: randomId("activate"),
+    user_id: user.id,
+    token_hash: sha256(token),
+    expires_at: new Date(now.getTime() + TOKEN_TTL_MS).toISOString(),
+    created_at: now.toISOString(),
+    purpose: "account_activation" as const,
+  };
+  const url = `${appUrl()}/activate-account?token=${encodeURIComponent(token)}`;
+
+  await mutateDb((db) => {
+    db.verification_tokens = db.verification_tokens.filter(
+      (previous) => new Date(previous.expires_at).getTime() > now.getTime()
+    );
+    db.verification_tokens.push(record);
+  });
+
+  const delivery = await deliverEmail(
+    user.email,
+    "Activate your NYMT Videos account",
+    `Your NYMT Videos account was prepared by the studio. Confirm your email and choose a password using this one-time link:\n\n${url}\n\nThis link expires in 24 hours.`
+  );
+  await mutateDb((db) => {
+    for (const previous of db.verification_tokens) {
+      if (previous.user_id === user.id && previous.id !== record.id && previous.purpose === "account_activation" && !previous.used_at && delivery.accepted) {
+        previous.used_at = new Date().toISOString();
+      }
+      if (previous.id === record.id && !delivery.accepted && !previous.used_at) previous.used_at = new Date().toISOString();
+    }
+  }).catch(() => console.error("Activation token cleanup failed"));
+  return delivery;
+}
+
+export async function consumeAccountActivation(token: string, password: string): Promise<string | null> {
+  const tokenHash = sha256(token);
+  const now = new Date();
+  return mutateDb(async (db) => {
+    const record = db.verification_tokens.find((item) => item.token_hash === tokenHash);
+    if (!record || record.purpose !== "account_activation" || record.used_at || new Date(record.expires_at).getTime() <= now.getTime()) return null;
+    const user = db.users.find((item) => item.id === record.user_id);
+    if (!user || user.email_verified || user.password_hash) return null;
+    user.password_hash = await hashPassword(password);
+    user.email_verified = true;
+    record.used_at = now.toISOString();
+    for (const other of db.verification_tokens) {
+      if (other.user_id === user.id && !other.used_at) other.used_at = now.toISOString();
+    }
+    return user.id;
+  });
+}
+
 export async function issuePasswordReset(user: StoredUser) {
   const token = randomToken();
   const now = new Date();
@@ -184,7 +239,7 @@ export async function consumeVerificationToken(token: string): Promise<string | 
   const hash = sha256(token);
   return mutateDb((db) => {
     const record = db.verification_tokens.find((t) => t.token_hash === hash);
-    if (!record) return null;
+    if (!record || record.purpose === "account_activation") return null;
     if (new Date(record.expires_at).getTime() < Date.now()) return null;
     if (record.used_at) return null;
     record.used_at = new Date().toISOString();

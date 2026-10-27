@@ -134,8 +134,9 @@ function ProjectWorkspaceContent() {
   };
 
   const handleApproveVersion = async () => {
+    if (!selectedVersion?.id) return;
     try {
-      await api.patchProject(project.id, { status: "completed" });
+      await api.approveVersion(project.id, selectedVersion.id);
       await refreshProject();
       confetti({
         particleCount: 120,
