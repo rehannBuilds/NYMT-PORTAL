@@ -45,18 +45,19 @@ export async function POST(request: Request) {
     if (created.duplicate || !created.user) {
       return json({
         ok: true,
-        message: "If this email can be registered, a verification message has been sent.",
+        message: "If this email can be registered, you will receive next steps. If you already have an account, sign in or request a new verification email.",
       });
     }
 
-    const verification = await issueVerification(created.user);
+    const delivery = await issueVerification(created.user);
     return json({
       ok: true,
-      message: verification.delivered
-        ? "Check your email for a verification link to activate your account."
-        : "Your account was created, but the verification email could not be sent. Contact the studio or try resending after email delivery is configured.",
+      email_status: delivery.accepted ? "accepted" : "rejected",
+      message: delivery.accepted
+        ? "Resend accepted the verification email request. Check your inbox and spam folder; the account remains unverified until you use the link."
+        : `Your account was created but the verification email request failed. ${delivery.message} You can request another verification email after fixing the issue.`,
       user: toPublicUser(created.user),
-    });
+    }, 201);
   } catch (error) {
     return errorResponse(error);
   }

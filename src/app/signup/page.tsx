@@ -148,6 +148,7 @@ export default function SignupPage() {
                 type="password"
                 required
                 minLength={8}
+                maxLength={128}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Create a secure password"

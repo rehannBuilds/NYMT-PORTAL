@@ -1,5 +1,5 @@
 import { isValidEmail, normalizeEmail } from "@/lib/server/crypto";
-import { readDb, mutateDb } from "@/lib/server/db";
+import { readDb } from "@/lib/server/db";
 import { checkRateLimit, issueVerification } from "@/lib/server/email";
 import { errorResponse, json } from "@/lib/server/http";
 import { getSessionUser } from "@/lib/server/session";
@@ -20,15 +20,11 @@ export async function POST(request: Request) {
     }
 
     const user = await readDb((db) => db.users.find((u) => u.email === email) || null);
-    const delivered = user && !user.email_verified
-      ? (await issueVerification(user)).delivered
-      : false;
+    if (user && !user.email_verified) await issueVerification(user);
 
     return json({
       ok: true,
-      message: delivered
-        ? "If this account needs verification, a new email has been sent."
-        : "If this account needs verification, a new email will be sent when delivery is available.",
+      message: "If an unverified account exists for this address, a verification request was processed. A message will arrive only if Resend accepts the request; if it does not arrive, check the Resend Logs before retrying.",
     });
   } catch (error) {
     return errorResponse(error);

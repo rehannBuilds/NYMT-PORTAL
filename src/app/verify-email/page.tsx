@@ -37,7 +37,7 @@ function VerifyEmailContent() {
           <Mail className="mx-auto mb-5 h-10 w-10 text-[#FFCC00]" />
           <p className="text-sm font-semibold uppercase tracking-[.18em] text-[#FFCC00]">One quick step</p>
           <h1 className="mt-2 text-3xl font-bold text-white">Verify your email</h1>
-          <p className="mt-3 text-base leading-relaxed text-zinc-400">Open the confirmation link we emailed you to activate your account and access your workspace.</p>
+          <p className="mt-3 text-base leading-relaxed text-zinc-400">If a verification email arrived, open its link to activate your account and access your workspace. Email requests can be rejected by the sending provider.</p>
         </div>
         {message && <div className="flex gap-3 rounded-lg border border-[#FFCC00]/30 bg-[#FFCC00]/10 p-4 text-sm text-zinc-100"><CheckCircle2 className="h-5 w-5 shrink-0 text-[#FFCC00]" />{message}</div>}
         {error && <div className="flex gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200"><AlertCircle className="h-5 w-5 shrink-0" />{error}</div>}

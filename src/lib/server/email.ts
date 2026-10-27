@@ -8,7 +8,11 @@ export function appUrl() {
   const deploymentUrl = process.env.VERCEL_URL
     ? `https://${process.env.VERCEL_URL}`
     : "http://localhost:3000";
-  return (process.env.NEXT_PUBLIC_APP_URL || deploymentUrl).replace(/\/$/, "");
+  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const selectedUrl = process.env.VERCEL_ENV === "preview"
+    ? deploymentUrl
+    : configuredUrl || deploymentUrl;
+  return selectedUrl.replace(/\/$/, "");
 }
 
 export async function issueVerification(user: StoredUser) {
@@ -39,14 +43,35 @@ export async function issueVerification(user: StoredUser) {
     db.mail_outbox = db.mail_outbox.slice(0, 50);
   });
 
-  const delivered = await deliverEmail(user.email, "Verify your NYMT Videos account", url);
-  return { token, delivered };
+  const delivery = await deliverEmail(user.email, "Verify your NYMT Videos account", url);
+  return delivery;
 }
 
-async function deliverEmail(to: string, subject: string, verificationUrl: string): Promise<boolean> {
+type EmailDeliveryResult =
+  | { accepted: true }
+  | { accepted: false; message: string };
+
+function resendFailureMessage(status: number) {
+  if (status === 400) return "Resend rejected the request (HTTP 400). Check the Preview API key, sender address, and recipient format.";
+  if (status === 401) return "Resend rejected the Preview API key (HTTP 401). Check the Preview RESEND_API_KEY.";
+  if (status === 403) return "Resend rejected this sender or recipient (HTTP 403). With onboarding@resend.dev, the recipient must be the email address on the Resend account.";
+  if (status === 422) return "Resend rejected the sender or email address (HTTP 422). Check RESEND_FROM_EMAIL and the recipient.";
+  if (status === 429) return "Resend rate-limited the request (HTTP 429). Wait before trying again.";
+  return `Resend did not accept the email request (HTTP ${status}). Check the Resend Logs for details.`;
+}
+
+async function deliverEmail(to: string, subject: string, verificationUrl: string): Promise<EmailDeliveryResult> {
   const key = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL || "NYMT Videos <noreply@nymtvideos.com>";
-  if (!key) return false;
+  const from = process.env.RESEND_FROM_EMAIL;
+  if (!key || !from) {
+    const message = "Email verification is not configured for this deployment. Set RESEND_API_KEY and RESEND_FROM_EMAIL.";
+    console.error("Verification email configuration is incomplete", {
+      hasApiKey: Boolean(key),
+      hasFromAddress: Boolean(from),
+      environment: process.env.VERCEL_ENV || "local",
+    });
+    return { accepted: false, message };
+  }
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -62,14 +87,23 @@ async function deliverEmail(to: string, subject: string, verificationUrl: string
         text: `Confirm your email to activate your NYMT Videos portal.\n\n${verificationUrl}\n\nThis link expires in 24 hours.`,
       }),
     });
+    const result = await response.json().catch(() => null) as { id?: unknown; name?: unknown } | null;
     if (!response.ok) {
-      console.error("Email delivery failed", response.status);
-      return false;
+      const message = resendFailureMessage(response.status);
+      console.error("Resend rejected verification email", {
+        status: response.status,
+        code: typeof result?.name === "string" ? result.name : undefined,
+      });
+      return { accepted: false, message };
     }
-    return true;
+    if (typeof result?.id !== "string" || !result.id) {
+      console.error("Resend response did not include an email ID", { status: response.status });
+      return { accepted: false, message: "Resend returned an unexpected response. Check the Resend Logs before retrying." };
+    }
+    return { accepted: true };
   } catch (error) {
-    console.error("Email delivery failed", error instanceof Error ? error.message : "Unknown error");
-    return false;
+    console.error("Verification email request failed", error instanceof Error ? error.message : "Unknown network error");
+    return { accepted: false, message: "Could not reach Resend. Check the Preview deployment logs and try again later." };
   }
 }
 

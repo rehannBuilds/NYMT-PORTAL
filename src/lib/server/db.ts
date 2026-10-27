@@ -39,7 +39,7 @@ function parseState(value: unknown): AppDatabase {
           };
           delete safeEntry.token;
           delete safeEntry.verification_url;
-          return { ...safeEntry, text: "Verification email sent." };
+          return { ...safeEntry, text: "Verification email request recorded." };
         })
       : [],
     rate_limits: Array.isArray(db.rate_limits) ? db.rate_limits : [],
