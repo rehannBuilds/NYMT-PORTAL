@@ -3,7 +3,7 @@ import { Project, UserProfile } from "@/lib/types";
 export function canViewProject(user: UserProfile, project: Project) {
   if (user.role === "admin") return true;
   if (user.role === "client") return project.client_id === user.id;
-  if (user.role === "editor") return !project.assigned_editor_id || project.assigned_editor_id === user.id;
+  if (user.role === "editor") return project.assigned_editor_id === user.id;
   return false;
 }
 
@@ -35,7 +35,7 @@ export function sanitizeProject(user: UserProfile, project: Project): Project {
 
 export function canMutateProject(user: UserProfile, project: Project) {
   if (user.role === "admin") return true;
-  if (user.role === "editor") return !project.assigned_editor_id || project.assigned_editor_id === user.id;
+  if (user.role === "editor") return project.assigned_editor_id === user.id;
   return false;
 }
 

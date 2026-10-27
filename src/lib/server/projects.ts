@@ -134,13 +134,6 @@ export async function updateProject(
       }
     }
 
-    if (user.role === "editor") {
-      if (!project.assigned_editor_id) {
-        project.assigned_editor_id = user.id;
-        project.assigned_editor_name = user.full_name;
-      }
-    }
-
     if (user.role === "admin") {
       if (patch.price !== undefined) project.price = patch.price;
       if (patch.editor_cost !== undefined) project.editor_cost = patch.editor_cost;

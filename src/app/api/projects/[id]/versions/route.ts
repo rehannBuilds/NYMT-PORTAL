@@ -26,15 +26,11 @@ export async function POST(
       if (!project || !canMutateProject(user, project)) {
         throw httpError(404, "Project not found.");
       }
-      if (user.role === "editor" && !project.assigned_editor_id) {
-        project.assigned_editor_id = user.id;
-        project.assigned_editor_name = user.full_name;
-      }
       project.versions = project.versions || [];
       const versionNumber =
         Math.max(0, ...project.versions.map((version) => version.version_number)) + 1;
       const isFinal = !!body.is_final_deliverable;
-      const isClientReady = user.role === "admin" ? !!body.is_client_ready : true;
+      const isClientReady = !!body.is_client_ready;
       const version: ProjectVersion = {
         id: randomId("ver"),
         project_id: id,
