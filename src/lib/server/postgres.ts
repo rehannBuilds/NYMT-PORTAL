@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { withFullSslVerification } from "./postgres-url";
 
 const globalForPg = globalThis as unknown as {
   pgPool?: Pool;
@@ -7,8 +8,10 @@ const globalForPg = globalThis as unknown as {
 export const pool =
   globalForPg.pgPool ??
   new Pool({
-    connectionString: process.env.POSTGRES_URL || process.env.DATABASE_URL || process.env.POSTGRES_PRISMA_URL,
-    ssl: { rejectUnauthorized: false },
+    connectionString: (() => {
+      const configured = process.env.POSTGRES_URL || process.env.DATABASE_URL || process.env.POSTGRES_PRISMA_URL;
+      return configured ? withFullSslVerification(configured) : undefined;
+    })(),
     max: 3,
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 30_000,

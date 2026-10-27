@@ -56,6 +56,7 @@ const responseHelpers = {
 
 const access = loadTypeScript("src/lib/server/access.ts");
 const crypto = loadTypeScript("src/lib/server/crypto.ts");
+const postgresUrl = loadTypeScript("src/lib/server/postgres-url.ts");
 
 const clientA = { id: "client-a", role: "client", email_verified: true };
 const clientB = { id: "client-b", role: "client", email_verified: true };
@@ -574,4 +575,14 @@ test("one-time token primitives use unpredictable values and irreversible digest
   assert.notEqual(first, second);
   assert.equal(crypto.sha256(first).length, 64);
   assert.notEqual(crypto.sha256(first), first);
+});
+
+test("database connection strings explicitly require full TLS certificate and hostname verification", () => {
+  const safe = postgresUrl.withFullSslVerification("postgresql://user:password@db.example.invalid/app?sslmode=require&application_name=n omt");
+  const parsed = new URL(safe);
+  assert.equal(parsed.searchParams.get("sslmode"), "verify-full");
+  assert.equal(parsed.searchParams.get("application_name"), "n omt");
+  assert.equal(parsed.username, "user");
+  assert.equal(parsed.password, "password");
+  assert.equal(postgresUrl.withFullSslVerification("https://example.invalid/db"), "https://example.invalid/db");
 });
