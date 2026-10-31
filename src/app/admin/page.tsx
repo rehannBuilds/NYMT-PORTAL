@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
@@ -45,31 +45,49 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "clients" | "projects" | "team">("overview");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const refreshActive = useRef(false);
+  const usersLoaded = useRef(false);
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (refreshUsers = false) => {
+    if (document.visibilityState !== "visible" || refreshActive.current) return;
+    refreshActive.current = true;
     try {
       setError(null);
       const [projRes, usersRes] = await Promise.all([
         api.projects(),
-        api.users().catch(() => ({ users: [] })),
+        usersLoaded.current && !refreshUsers
+          ? Promise.resolve(null)
+          : api.users().then((result) => { usersLoaded.current = true; return result; }).catch(() => null),
       ]);
-      setProjects(projRes.projects || []);
-      setUsersList(usersRes.users || []);
+      const nextProjects = projRes.projects || [];
+      setProjects((current) => current.length === nextProjects.length && current.every((project, index) =>
+        project.id === nextProjects[index]?.id && project.updated_at === nextProjects[index]?.updated_at
+      ) ? current : nextProjects);
+      if (usersRes) {
+        const nextUsers = usersRes.users || [];
+        setUsersList((current) => current.length === nextUsers.length && current.every((account, index) =>
+          account.id === nextUsers[index]?.id && account.full_name === nextUsers[index]?.full_name && account.email_verified === nextUsers[index]?.email_verified
+        ) ? current : nextUsers);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load admin data");
     } finally {
+      refreshActive.current = false;
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     const firstLoad = window.setTimeout(() => void fetchData(), 0);
-    const interval = window.setInterval(() => void fetchData(), 30_000);
-    window.addEventListener("focus", fetchData);
+    const onFocus = () => void fetchData();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void fetchData();
+    }, 30_000);
+    window.addEventListener("focus", onFocus);
     return () => {
       window.clearTimeout(firstLoad);
       window.clearInterval(interval);
-      window.removeEventListener("focus", fetchData);
+      window.removeEventListener("focus", onFocus);
     };
   }, [fetchData]);
 
@@ -167,10 +185,10 @@ export default function AdminDashboardPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-10">
       {/* Editorial Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#1f2229]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[var(--border)]">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-[#FFCC00] mb-3">
-            <Shield className="w-3.5 h-3.5 text-[#FFCC00]" />
+          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-[var(--primary)] mb-3">
+            <Shield className="w-3.5 h-3.5 text-[var(--primary)]" />
             <span>Executive Studio Command</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white uppercase font-sans">
@@ -182,25 +200,25 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link href="/admin/users" className="inline-flex items-center gap-2 border border-[#1f2229] bg-[#0e0f13] px-4 py-2.5 text-sm text-neutral-200 transition hover:border-[#FFCC00]">
+          <Link href="/admin/users" className="inline-flex items-center gap-2 border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-sm text-neutral-200 transition hover:border-[var(--primary)]">
             <Users className="h-4 w-4" />
             <span>Manage Accounts</span>
           </Link>
           <button
             onClick={() => {
               setIsLoading(true);
-              fetchData();
+              fetchData(true);
             }}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#1f2229] bg-[#0e0f13] hover:bg-[#161820] text-sm text-neutral-300 hover:text-white transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--surface-raised)] text-sm text-neutral-300 hover:text-white transition cursor-pointer"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin text-[#FFCC00]" : ""}`} />
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin text-[var(--primary)]" : ""}`} />
             <span>Refresh</span>
           </button>
 
           <Link
             href="/projects/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FFCC00] hover:bg-[#e6b800] text-black text-xs font-bold uppercase tracking-wider transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black text-xs font-bold uppercase tracking-wider transition cursor-pointer"
           >
             <span>New Project</span>
           </Link>
@@ -209,42 +227,42 @@ export default function AdminDashboardPage() {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-[#0e0f13] border border-[#1f2229] p-5">
+        <div className="bg-[var(--card)] border border-[var(--border)] p-5">
           <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-neutral-400 block mb-1">
             Clients
           </span>
           <p className="text-3xl font-black text-white">{clientMap.size}</p>
         </div>
 
-        <div className="bg-[#0e0f13] border border-[#1f2229] p-5">
+        <div className="bg-[var(--card)] border border-[var(--border)] p-5">
           <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-neutral-400 block mb-1">
             Active
           </span>
           <p className="text-3xl font-black text-white">{totalActive.length}</p>
         </div>
 
-        <div className="bg-[#0e0f13] border border-[#1f2229] p-5">
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#FFCC00] block mb-1">
+        <div className="bg-[var(--card)] border border-[var(--border)] p-5">
+          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--primary)] block mb-1">
             Unassigned
           </span>
-          <p className="text-3xl font-black text-[#FFCC00]">{unassignedProjects.length}</p>
+          <p className="text-3xl font-black text-[var(--primary)]">{unassignedProjects.length}</p>
         </div>
 
-        <div className="bg-[#0e0f13] border border-[#1f2229] p-5">
+        <div className="bg-[var(--card)] border border-[var(--border)] p-5">
           <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-neutral-400 block mb-1">
             Review
           </span>
           <p className="text-3xl font-black text-white">{awaitingClientReview.length}</p>
         </div>
 
-        <div className="bg-[#0e0f13] border border-[#1f2229] p-5">
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#FFCC00] block mb-1">
+        <div className="bg-[var(--card)] border border-[var(--border)] p-5">
+          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--primary)] block mb-1">
             Revisions
           </span>
-          <p className="text-3xl font-black text-[#FFCC00]">{requiringRevisions.length}</p>
+          <p className="text-3xl font-black text-[var(--primary)]">{requiringRevisions.length}</p>
         </div>
 
-        <div className="bg-[#0e0f13] border border-[#1f2229] p-5">
+        <div className="bg-[var(--card)] border border-[var(--border)] p-5">
           <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-neutral-400 block mb-1">
             Completed
           </span>
@@ -254,11 +272,11 @@ export default function AdminDashboardPage() {
 
       {/* Attention Required Banner */}
       {attentionNeededProjects.length > 0 && (
-        <div className="bg-[#181512] border border-[#FFCC00]/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="bg-[#181512] border border-[var(--primary)]/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 text-[#FFCC00] shrink-0" />
+            <AlertCircle className="w-5 h-5 text-[var(--primary)] shrink-0" />
             <span className="text-neutral-200">
-              <strong className="text-[#FFCC00] uppercase font-mono tracking-wider mr-1.5">Attention:</strong>
+              <strong className="text-[var(--primary)] uppercase font-mono tracking-wider mr-1.5">Attention:</strong>
               {attentionNeededProjects.length} project(s) require action (unassigned editor, internal review, or client revisions).
             </span>
           </div>
@@ -267,7 +285,7 @@ export default function AdminDashboardPage() {
               setActiveTab("projects");
               setStatusFilter("all");
             }}
-            className="text-xs font-bold uppercase tracking-wider text-[#FFCC00] hover:underline shrink-0"
+            className="text-xs font-bold uppercase tracking-wider text-[var(--primary)] hover:underline shrink-0"
           >
             View Projects &rarr;
           </button>
@@ -275,12 +293,12 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#1f2229] overflow-x-auto pb-0 text-xs font-mono uppercase tracking-wider">
+      <div className="flex items-center gap-2 border-b border-[var(--border)] overflow-x-auto pb-0 text-xs font-mono uppercase tracking-wider">
         <button
           onClick={() => setActiveTab("overview")}
           className={`flex items-center gap-2 px-5 py-3 transition border-b-2 cursor-pointer ${
             activeTab === "overview"
-              ? "border-[#FFCC00] text-[#FFCC00] bg-[#0e0f13]"
+              ? "border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]"
               : "border-transparent text-neutral-400 hover:text-white"
           }`}
         >
@@ -292,7 +310,7 @@ export default function AdminDashboardPage() {
           onClick={() => setActiveTab("clients")}
           className={`flex items-center gap-2 px-5 py-3 transition border-b-2 cursor-pointer ${
             activeTab === "clients"
-              ? "border-[#FFCC00] text-[#FFCC00] bg-[#0e0f13]"
+              ? "border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]"
               : "border-transparent text-neutral-400 hover:text-white"
           }`}
         >
@@ -304,7 +322,7 @@ export default function AdminDashboardPage() {
           onClick={() => setActiveTab("projects")}
           className={`flex items-center gap-2 px-5 py-3 transition border-b-2 cursor-pointer ${
             activeTab === "projects"
-              ? "border-[#FFCC00] text-[#FFCC00] bg-[#0e0f13]"
+              ? "border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]"
               : "border-transparent text-neutral-400 hover:text-white"
           }`}
         >
@@ -316,7 +334,7 @@ export default function AdminDashboardPage() {
           onClick={() => setActiveTab("team")}
           className={`flex items-center gap-2 px-5 py-3 transition border-b-2 cursor-pointer ${
             activeTab === "team"
-              ? "border-[#FFCC00] text-[#FFCC00] bg-[#0e0f13]"
+              ? "border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]"
               : "border-transparent text-neutral-400 hover:text-white"
           }`}
         >
@@ -334,7 +352,7 @@ export default function AdminDashboardPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search projects, clients, companies..."
-            className="w-full bg-[#0e0f13] border border-[#1f2229] pl-10 pr-4 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00]"
+            className="w-full bg-[var(--card)] border border-[var(--border)] pl-10 pr-4 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
@@ -342,7 +360,7 @@ export default function AdminDashboardPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-[#0e0f13] border border-[#1f2229] px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFCC00] uppercase font-mono tracking-wider cursor-pointer"
+            className="bg-[var(--card)] border border-[var(--border)] px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[var(--primary)] uppercase font-mono tracking-wider cursor-pointer"
           >
             <option value="all">All Statuses</option>
             <option value="submitted">Submitted</option>
@@ -361,8 +379,8 @@ export default function AdminDashboardPage() {
       {activeTab === "overview" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Active Projects Table */}
-          <div className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#1f2229] pb-3">
+          <div className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">
                 Active Projects Pipeline
               </h3>
@@ -375,18 +393,18 @@ export default function AdminDashboardPage() {
                 {totalActive.slice(0, 8).map((p) => (
                   <div
                     key={p.id}
-                    className="p-3.5 bg-[#050505] border border-[#1f2229] flex items-center justify-between gap-3 hover:border-[#2a2d36] transition"
+                    className="p-3.5 bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-3 hover:border-[var(--border)] transition"
                   >
                     <div className="truncate pr-2">
                       <Link
                         href={`/admin/projects/${p.id}`}
-                        className="font-bold text-white hover:text-[#FFCC00] text-sm truncate block transition"
+                        className="font-bold text-white hover:text-[var(--primary)] text-sm truncate block transition"
                       >
                         {p.title}
                       </Link>
                       <span className="text-xs text-neutral-400">
                         Client: {p.client_name} • Editor:{" "}
-                        <span className={p.assigned_editor_name ? "text-neutral-200" : "text-[#FFCC00] font-semibold"}>
+                        <span className={p.assigned_editor_name ? "text-neutral-200" : "text-[var(--primary)] font-semibold"}>
                           {p.assigned_editor_name || "Unassigned"}
                         </span>
                       </span>
@@ -399,8 +417,8 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Client Directory Quick Snapshot */}
-          <div className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#1f2229] pb-3">
+          <div className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">
                 Client Accounts Snapshot
               </h3>
@@ -414,16 +432,16 @@ export default function AdminDashboardPage() {
                   <Link
                     key={c.id}
                     href={`/admin/clients/${c.id}`}
-                    className="p-3.5 bg-[#050505] border border-[#1f2229] flex items-center justify-between hover:border-[#FFCC00] transition group block"
+                    className="p-3.5 bg-[var(--background)] border border-[var(--border)] flex items-center justify-between hover:border-[var(--primary)] transition group block"
                   >
                     <div>
-                      <p className="font-bold text-white group-hover:text-[#FFCC00] text-sm transition">
+                      <p className="font-bold text-white group-hover:text-[var(--primary)] text-sm transition">
                         {c.name}
                       </p>
                       <p className="text-xs text-neutral-400">{c.company}</p>
                     </div>
                     <div className="text-right">
-                      <span className="text-xs font-mono text-[#FFCC00] font-bold">
+                      <span className="text-xs font-mono text-[var(--primary)] font-bold">
                         {c.totalProjects} project(s)
                       </span>
                       <p className="text-[10px] text-neutral-500 font-mono mt-0.5">
@@ -440,10 +458,10 @@ export default function AdminDashboardPage() {
 
       {/* TAB 2: CLIENT DIRECTORY */}
       {activeTab === "clients" && (
-        <div className="bg-[#0e0f13] border border-[#1f2229] overflow-hidden">
+        <div className="bg-[var(--card)] border border-[var(--border)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#050505] border-b border-[#1f2229] text-neutral-400 uppercase font-mono tracking-wider text-[11px]">
+              <thead className="bg-[var(--background)] border-b border-[var(--border)] text-neutral-400 uppercase font-mono tracking-wider text-[11px]">
                 <tr>
                   <th className="py-4 px-5 font-semibold">Client Name</th>
                   <th className="py-4 px-5 font-semibold">Company</th>
@@ -456,7 +474,7 @@ export default function AdminDashboardPage() {
                   <th className="py-4 px-5 font-semibold text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1f2229]">
+              <tbody className="divide-y divide-[var(--border)]">
                 {clientsList.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="py-12 text-center text-neutral-500">
@@ -465,11 +483,11 @@ export default function AdminDashboardPage() {
                   </tr>
                 ) : (
                   clientsList.map((client) => (
-                    <tr key={client.id} className="hover:bg-[#161820] transition">
+                    <tr key={client.id} className="hover:bg-[var(--surface-raised)] transition">
                       <td className="py-4 px-5 font-bold text-white">
                         <Link
                           href={`/admin/clients/${client.id}`}
-                          className="hover:text-[#FFCC00] text-sm transition"
+                          className="hover:text-[var(--primary)] text-sm transition"
                         >
                           {client.name}
                         </Link>
@@ -479,7 +497,7 @@ export default function AdminDashboardPage() {
                       <td className="py-4 px-5 text-center font-bold text-white">
                         {client.totalProjects}
                       </td>
-                      <td className="py-4 px-5 text-center font-bold text-[#FFCC00]">
+                      <td className="py-4 px-5 text-center font-bold text-[var(--primary)]">
                         {client.activeProjects}
                       </td>
                       <td className="py-4 px-5 text-center text-white font-mono">
@@ -487,7 +505,7 @@ export default function AdminDashboardPage() {
                       </td>
                       <td className="py-4 px-5 text-center">
                         {client.awaitingRevision > 0 ? (
-                          <span className="text-black bg-[#FFCC00] font-bold px-2 py-0.5 font-mono text-[11px]">
+                          <span className="text-black bg-[var(--primary)] font-bold px-2 py-0.5 font-mono text-[11px]">
                             {client.awaitingRevision}
                           </span>
                         ) : (
@@ -503,7 +521,7 @@ export default function AdminDashboardPage() {
                       <td className="py-4 px-5 text-right">
                         <Link
                           href={`/admin/clients/${client.id}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-800 hover:bg-[#FFCC00] text-neutral-200 hover:text-black transition font-bold uppercase tracking-wider text-[10px]"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-800 hover:bg-[var(--primary)] text-neutral-200 hover:text-black transition font-bold uppercase tracking-wider text-[10px]"
                         >
                           <span>Manage</span>
                           <ChevronRight className="w-3 h-3" />
@@ -520,10 +538,10 @@ export default function AdminDashboardPage() {
 
       {/* TAB 3: ALL PROJECTS TABLE */}
       {activeTab === "projects" && (
-        <div className="bg-[#0e0f13] border border-[#1f2229] overflow-hidden">
+        <div className="bg-[var(--card)] border border-[var(--border)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#050505] border-b border-[#1f2229] text-neutral-400 uppercase font-mono tracking-wider text-[11px]">
+              <thead className="bg-[var(--background)] border-b border-[var(--border)] text-neutral-400 uppercase font-mono tracking-wider text-[11px]">
                 <tr>
                   <th className="py-4 px-5 font-semibold">Project Title</th>
                   <th className="py-4 px-5 font-semibold">Client</th>
@@ -533,7 +551,7 @@ export default function AdminDashboardPage() {
                   <th className="py-4 px-5 font-semibold text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1f2229]">
+              <tbody className="divide-y divide-[var(--border)]">
                 {filteredProjects.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-neutral-500">
@@ -542,11 +560,11 @@ export default function AdminDashboardPage() {
                   </tr>
                 ) : (
                   filteredProjects.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#161820] transition">
+                    <tr key={p.id} className="hover:bg-[var(--surface-raised)] transition">
                       <td className="py-4 px-5">
                         <Link
                           href={`/admin/projects/${p.id}`}
-                          className="font-bold text-white hover:text-[#FFCC00] text-sm block line-clamp-1 transition"
+                          className="font-bold text-white hover:text-[var(--primary)] text-sm block line-clamp-1 transition"
                         >
                           {p.title}
                         </Link>
@@ -557,7 +575,7 @@ export default function AdminDashboardPage() {
                       <td className="py-4 px-5">
                         <Link
                           href={`/admin/clients/${p.client_id}`}
-                          className="text-neutral-200 hover:text-[#FFCC00] font-medium block"
+                          className="text-neutral-200 hover:text-[var(--primary)] font-medium block"
                         >
                           {p.client_name}
                         </Link>
@@ -570,7 +588,7 @@ export default function AdminDashboardPage() {
                         {p.assigned_editor_name ? (
                           <span className="text-neutral-200 font-medium">{p.assigned_editor_name}</span>
                         ) : (
-                          <span className="text-black bg-[#FFCC00] font-bold px-2 py-0.5 text-[10px] uppercase tracking-wider font-mono">
+                          <span className="text-black bg-[var(--primary)] font-bold px-2 py-0.5 text-[10px] uppercase tracking-wider font-mono">
                             Unassigned
                           </span>
                         )}
@@ -581,7 +599,7 @@ export default function AdminDashboardPage() {
                       <td className="py-4 px-5 text-right">
                         <Link
                           href={`/admin/projects/${p.id}`}
-                          className="inline-flex items-center gap-1.5 bg-neutral-800 hover:bg-[#FFCC00] text-neutral-200 hover:text-black px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider transition"
+                          className="inline-flex items-center gap-1.5 bg-neutral-800 hover:bg-[var(--primary)] text-neutral-200 hover:text-black px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider transition"
                         >
                           <span>Manage</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -598,8 +616,8 @@ export default function AdminDashboardPage() {
 
       {/* TAB 4: TEAM & EDITORS */}
       {activeTab === "team" && (
-        <div className="bg-[#0e0f13] border border-[#1f2229] p-6 sm:p-7 space-y-6">
-          <div className="border-b border-[#1f2229] pb-4 flex items-center justify-between">
+        <div className="bg-[var(--card)] border border-[var(--border)] p-6 sm:p-7 space-y-6">
+          <div className="border-b border-[var(--border)] pb-4 flex items-center justify-between">
             <div>
               <h3 className="text-lg font-bold text-white uppercase tracking-tight">
                 Production Editors Roster
@@ -614,9 +632,9 @@ export default function AdminDashboardPage() {
             {editorsList.map((editor) => {
               const assignedCount = projects.filter((p) => p.assigned_editor_id === editor.id).length;
               return (
-                <div key={editor.id} className="p-5 bg-[#050505] border border-[#1f2229] space-y-3">
+                <div key={editor.id} className="p-5 bg-[var(--background)] border border-[var(--border)] space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono uppercase tracking-wider text-[#FFCC00]">
+                    <span className="text-xs font-mono uppercase tracking-wider text-[var(--primary)]">
                       Editor
                     </span>
                     <span className="text-xs font-mono text-neutral-400">
@@ -627,7 +645,7 @@ export default function AdminDashboardPage() {
                     <h4 className="text-base font-bold text-white">{editor.full_name}</h4>
                     <p className="text-xs text-neutral-400">{editor.email}</p>
                   </div>
-                  <div className="pt-2 border-t border-[#1f2229] text-xs text-neutral-400 flex items-center justify-between">
+                  <div className="pt-2 border-t border-[var(--border)] text-xs text-neutral-400 flex items-center justify-between">
                     <span>Verified: {editor.email_verified ? "Yes" : "Pending"}</span>
                     <span>Joined: {formatDate(editor.created_at)}</span>
                   </div>

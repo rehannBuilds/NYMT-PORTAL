@@ -60,6 +60,7 @@ const access = loadTypeScript("src/lib/server/access.ts");
 const crypto = loadTypeScript("src/lib/server/crypto.ts");
 const postgresUrl = loadTypeScript("src/lib/server/postgres-url.ts");
 const authRouting = loadTypeScript("src/lib/auth-routing.ts");
+const commentState = loadTypeScript("src/lib/comment-state.ts");
 
 test("owner provisioning is allowlisted, idempotent, and preserves existing passwords and project history", async () => {
   const state = {
@@ -292,6 +293,25 @@ test("login IDs normalize case and whitespace and owner IDs are unique", () => {
   assert.equal(new Set(OWNER_ACCOUNTS.map((account) => account.login_id)).size, 3);
 });
 
+test("Mark Done resolves optimistically, accepts server state, and rolls back a failed request", () => {
+  const note = {
+    id: "comment-1", project_id: "project-a", version_id: "v1", user_id: clientA.id,
+    author_name: "Client", author_role: "client", timestamp_seconds: 5, timestamp_formatted: "0:05",
+    comment: "Please tighten this cut", is_resolved: false, created_at: "2026-10-31T00:00:00.000Z",
+  };
+  const state = { ...structuredClone(project), comments: [note] };
+  const optimistic = commentState.optimisticallyToggleComment(state, note.id, "Lead Editor", "2026-10-31T00:01:00.000Z");
+  assert.equal(optimistic.project.comments[0].is_resolved, true);
+  assert.equal(optimistic.project.comments[0].resolved_by, "Lead Editor");
+  assert.equal(optimistic.project.comments[0].resolved_at, "2026-10-31T00:01:00.000Z");
+
+  const authoritative = { ...optimistic.project.comments[0], resolved_by: "Verified Editor" };
+  assert.equal(commentState.replaceComment(optimistic.project, authoritative).comments[0].resolved_by, "Verified Editor");
+  const rolledBack = commentState.restoreComment(optimistic.project, optimistic.previous);
+  assert.equal(rolledBack.comments[0].is_resolved, false);
+  assert.equal(rolledBack.comments[0].resolved_by, undefined);
+});
+
 test("owner password rotation deliberately replaces hashes while preserving account IDs and related state", async () => {
   const state = {
     users: OWNER_ACCOUNTS.map((account, index) => ({ id: `preserved-${index}`, email: account.email, full_name: "Old name", role: "client", password_hash: "scrypt$old$hash", session_version: 9 })),
@@ -470,6 +490,32 @@ test("comment API persists version-specific timestamps and rejects unreleased dr
   const otherClient = await commentRoute.POST(makeRequest({ version_id: "v1", comment: "Not mine", timestamp_seconds: 2 }), context);
   assert.equal(otherClient.status, 404);
   assert.equal(state.projects[0].comments.length, 1);
+});
+
+test("Mark Done PATCH returns authoritative state with timing and preserves assignment permissions", async () => {
+  const note = {
+    id: "comment-resolve", project_id: "project-a", version_id: "v1", user_id: clientA.id,
+    author_name: "Client", author_role: "client", timestamp_seconds: 10, timestamp_formatted: "0:10",
+    comment: "Adjust this transition", is_resolved: false, created_at: new Date().toISOString(),
+  };
+  const state = { projects: [{ ...structuredClone(project), comments: [note] }] };
+  let currentUser = { ...editorA, full_name: "Editor One" };
+  const route = loadTypeScriptWithMocks("src/app/api/projects/[id]/comments/[commentId]/route.ts", {
+    "@/lib/server/access": access,
+    "@/lib/server/db": { mutateDb: async (callback) => callback(state) },
+    "@/lib/server/http": responseHelpers,
+    "@/lib/server/session": { requireUser: async () => currentUser },
+  });
+  const context = { params: Promise.resolve({ id: "project-a", commentId: note.id }) };
+  const response = await route.PATCH(new Request("https://preview.example.invalid"), context);
+  const body = await response.json();
+  assert.equal(body.comment.is_resolved, true);
+  assert.equal(body.comment.resolved_by, "Editor One");
+  assert.match(response.headers.get("Server-Timing"), /state-mutate;dur=/);
+  currentUser = editorB;
+  const denied = await route.PATCH(new Request("https://preview.example.invalid"), context);
+  assert.equal(denied.status, 404);
+  assert.equal(state.projects[0].comments[0].is_resolved, true);
 });
 
 test("internal messages are idempotent, role-limited, and sync incrementally in chronological order", async () => {

@@ -136,7 +136,7 @@ function AdminProjectManageContent() {
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center">
-        <div className="w-8 h-8 border-2 border-[#FFCC00] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-sm text-neutral-400">Loading project configuration...</p>
       </div>
     );
@@ -149,7 +149,7 @@ function AdminProjectManageContent() {
         <p className="text-neutral-400 text-sm mt-2">{error || "Unable to load the requested project."}</p>
         <Link
           href="/admin"
-          className="mt-6 inline-flex items-center gap-2 bg-[#FFCC00] text-black text-xs font-bold uppercase tracking-wider px-5 py-3 transition"
+          className="mt-6 inline-flex items-center gap-2 bg-[var(--primary)] text-black text-xs font-bold uppercase tracking-wider px-5 py-3 transition"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Return to Dashboard</span>
@@ -287,18 +287,18 @@ function AdminProjectManageContent() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0e0f13] p-6 border border-[#1f2229]">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-[var(--card)] p-6 border border-[var(--border)]">
         <div className="flex items-center gap-4">
           <Link
             href="/admin"
-            className="p-3 bg-[#050505] border border-[#1f2229] text-neutral-400 hover:text-white transition"
+            className="p-3 bg-[var(--background)] border border-[var(--border)] text-neutral-400 hover:text-white transition"
             title="Return to admin dashboard"
           >
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
             <div className="flex items-center gap-3">
-              <span className="text-[11px] text-[#FFCC00] font-mono font-semibold uppercase tracking-[0.2em]">
+              <span className="text-[11px] text-[var(--primary)] font-mono font-semibold uppercase tracking-[0.2em]">
                 Project Command
               </span>
               <StatusBadge status={project.status} size="sm" />
@@ -310,7 +310,7 @@ function AdminProjectManageContent() {
               Client:{" "}
               <Link
                 href={`/admin/clients/${project.client_id}`}
-                className="text-neutral-200 hover:text-[#FFCC00] font-semibold underline underline-offset-4"
+                className="text-neutral-200 hover:text-[var(--primary)] font-semibold underline underline-offset-4"
               >
                 {project.client_name}
               </Link>{" "}
@@ -321,9 +321,9 @@ function AdminProjectManageContent() {
 
         <Link
           href={`/projects/${project.id}`}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[#050505] border border-[#1f2229] hover:border-[#FFCC00] text-neutral-200 hover:text-[#FFCC00] text-xs font-bold uppercase tracking-wider transition"
+          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-neutral-200 hover:text-[var(--primary)] text-xs font-bold uppercase tracking-wider transition"
         >
-          <Eye className="w-4 h-4 text-[#FFCC00]" />
+          <Eye className="w-4 h-4 text-[var(--primary)]" />
           <span>Client View &rarr;</span>
         </Link>
       </div>
@@ -335,16 +335,16 @@ function AdminProjectManageContent() {
           {/* Section 1: Financials & Editor Assignment Form */}
           <form
             onSubmit={handleSaveFinancials}
-            className="bg-[#0e0f13] border border-[#1f2229] p-6 sm:p-7 space-y-5 text-xs"
+            className="bg-[var(--card)] border border-[var(--border)] p-6 sm:p-7 space-y-5 text-xs"
           >
-            <div className="flex items-center justify-between border-b border-[#1f2229] pb-4">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
               <div className="flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#FFCC00]" />
+                <Lock className="w-4 h-4 text-[var(--primary)]" />
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider">
                   Operations & Production Assignment
                 </h3>
               </div>
-              <span className="text-[10px] bg-neutral-900 border border-[#1f2229] text-neutral-400 px-2.5 py-0.5 font-mono uppercase tracking-wider">
+              <span className="text-[10px] bg-neutral-900 border border-[var(--border)] text-neutral-400 px-2.5 py-0.5 font-mono uppercase tracking-wider">
                 Admin Studio Only
               </span>
             </div>
@@ -356,7 +356,7 @@ function AdminProjectManageContent() {
                   type="number"
                   value={price}
                   onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
-                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
@@ -366,13 +366,13 @@ function AdminProjectManageContent() {
                   type="number"
                   value={editorCost}
                   onChange={(e) => setEditorCost(parseFloat(e.target.value) || 0)}
-                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
-              <div className="bg-[#050505] p-3 border border-[#1f2229] flex flex-col justify-center">
+              <div className="bg-[var(--background)] p-3 border border-[var(--border)] flex flex-col justify-center">
                 <span className="text-[10px] font-mono uppercase text-neutral-400">Agency Margin:</span>
-                <p className="text-base font-bold text-[#FFCC00] mt-0.5 font-mono">
+                <p className="text-base font-bold text-[var(--primary)] mt-0.5 font-mono">
                   {formatCurrency(profit)} ({marginPercent}%)
                 </p>
               </div>
@@ -386,7 +386,7 @@ function AdminProjectManageContent() {
                 <select
                   value={assignedEditorId}
                   onChange={(e) => setAssignedEditorId(e.target.value)}
-                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00] font-mono"
+                  className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)] font-mono"
                 >
                   <option value="">— Unassigned (Available in Pool) —</option>
                   {editors.map((ed) => (
@@ -405,7 +405,7 @@ function AdminProjectManageContent() {
                 <select
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value as ProjectStatus)}
-                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00] font-mono uppercase"
+                  className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)] font-mono uppercase"
                 >
                   {Object.entries(PROJECT_STATUS_CONFIG).map(([key, cfg]) => (
                     <option key={key} value={key}>
@@ -425,18 +425,18 @@ function AdminProjectManageContent() {
                 value={internalNotes}
                 onChange={(e) => setInternalNotes(e.target.value)}
                 placeholder="Internal directives, editor instructions, margin requirements..."
-                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00] leading-relaxed"
+                className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)] leading-relaxed"
               />
             </div>
 
             <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-[#FFCC00] font-semibold">
+              <span className="text-xs text-[var(--primary)] font-semibold">
                 {saveSuccess ? "✓ Settings and assignment updated!" : ""}
               </span>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="bg-[#FFCC00] hover:bg-[#e6b800] disabled:opacity-40 text-black font-bold uppercase tracking-wider text-xs px-5 py-2.5 transition"
+                className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-40 text-black font-bold uppercase tracking-wider text-xs px-5 py-2.5 transition"
               >
                 {isSaving ? "Saving..." : "Save Settings"}
               </button>
@@ -444,10 +444,10 @@ function AdminProjectManageContent() {
           </form>
 
           {/* Section 2: Draft Cuts & Supervisor QA Release Gate */}
-          <div className="bg-[#0e0f13] border border-[#1f2229] p-6 sm:p-7 space-y-5 text-xs">
-            <div className="flex items-center justify-between border-b border-[#1f2229] pb-4">
+          <div className="bg-[var(--card)] border border-[var(--border)] p-6 sm:p-7 space-y-5 text-xs">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Film className="w-4 h-4 text-[#FFCC00]" />
+                <Film className="w-4 h-4 text-[var(--primary)]" />
                 <span>Draft Cuts & Client QA Release Gate</span>
               </h3>
               <span className="text-xs font-mono text-neutral-400">
@@ -462,7 +462,7 @@ function AdminProjectManageContent() {
                 (project.versions || []).map((ver) => (
                   <div
                     key={ver.id}
-                    className="p-4 bg-[#050505] border border-[#1f2229] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 bg-[var(--background)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
                       <div className="flex items-center gap-2.5">
@@ -478,13 +478,13 @@ function AdminProjectManageContent() {
 
                     <div className="flex items-center gap-3">
                       {ver.is_client_ready ? (
-                        <span className="text-xs font-mono uppercase tracking-wider text-black bg-[#FFCC00] px-3 py-1 font-bold">
+                        <span className="text-xs font-mono uppercase tracking-wider text-black bg-[var(--primary)] px-3 py-1 font-bold">
                           Released to Client
                         </span>
                       ) : (
                         <button
                           onClick={() => handleReleaseDraft(ver.id)}
-                          className="bg-[#FFCC00] hover:bg-[#e6b800] text-black font-bold uppercase tracking-wider text-xs px-4 py-2 transition flex items-center gap-1.5"
+                          className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold uppercase tracking-wider text-xs px-4 py-2 transition flex items-center gap-1.5"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Approve & Release</span>
@@ -497,7 +497,7 @@ function AdminProjectManageContent() {
             </div>
 
             {/* Direct Workstation Video Upload */}
-            <div className="border-t border-[#1f2229] pt-4 space-y-3">
+            <div className="border-t border-[var(--border)] pt-4 space-y-3">
               <h4 className="text-xs font-bold text-white uppercase tracking-wider">
                 Upload New Draft Cut
               </h4>
@@ -513,10 +513,10 @@ function AdminProjectManageContent() {
           {/* Section 3: Final Deliverable Publisher */}
           <form
             onSubmit={handleAddDeliverable}
-            className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4 text-xs"
+            className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4 text-xs"
           >
-            <div className="flex items-center gap-2 border-b border-[#1f2229] pb-3">
-              <Sparkles className="w-4 h-4 text-[#FFCC00]" />
+            <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
+              <Sparkles className="w-4 h-4 text-[var(--primary)]" />
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">
                 Publish Master Deliverable Package
               </h3>
@@ -531,7 +531,7 @@ function AdminProjectManageContent() {
                   value={deliverableName}
                   onChange={(e) => setDeliverableName(e.target.value)}
                   placeholder="Master_Final_4K_ProRes.mov"
-                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
@@ -543,7 +543,7 @@ function AdminProjectManageContent() {
                   value={deliverableUrl}
                   onChange={(e) => setDeliverableUrl(e.target.value)}
                   placeholder="https://... secure download link"
-                  className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
             </div>
@@ -552,7 +552,7 @@ function AdminProjectManageContent() {
               <button
                 type="submit"
                 disabled={isPublishingDeliverable}
-                className="bg-white hover:bg-[#FFCC00] text-black font-bold uppercase tracking-wider text-xs px-5 py-2.5 transition"
+                className="bg-white hover:bg-[var(--primary)] text-black font-bold uppercase tracking-wider text-xs px-5 py-2.5 transition"
               >
                 {isPublishingDeliverable ? "Publishing..." : "Publish Final Master to Client"}
               </button>
@@ -565,11 +565,11 @@ function AdminProjectManageContent() {
           {/* Section 4: Post Progress Update */}
           <form
             onSubmit={handlePostClientUpdate}
-            className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4 text-xs"
+            className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4 text-xs"
           >
-            <div className="border-b border-[#1f2229] pb-3">
+            <div className="border-b border-[var(--border)] pb-3">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#FFCC00]" />
+                <Bell className="w-4 h-4 text-[var(--primary)]" />
                 <span>Post Update to Client Feed</span>
               </h3>
               <p className="text-xs text-neutral-400 mt-1">
@@ -582,7 +582,7 @@ function AdminProjectManageContent() {
               <select
                 value={clientUpdateType}
                 onChange={(e) => setClientUpdateType(e.target.value as ProjectUpdateType)}
-                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)]"
               >
                 <option value="work_started">Work Started</option>
                 <option value="editing_progress">Editing in Progress</option>
@@ -598,7 +598,7 @@ function AdminProjectManageContent() {
                 type="text"
                 value={clientUpdateTitle}
                 onChange={(e) => setClientUpdateTitle(e.target.value)}
-                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
 
@@ -610,7 +610,7 @@ function AdminProjectManageContent() {
                 value={clientUpdateMsg}
                 onChange={(e) => setClientUpdateMsg(e.target.value)}
                 placeholder="Client message..."
-                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00] leading-relaxed"
+                className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-[var(--primary)] leading-relaxed"
               />
             </div>
 
@@ -618,7 +618,7 @@ function AdminProjectManageContent() {
               <button
                 type="submit"
                 disabled={isPostingUpdate || !clientUpdateMsg.trim()}
-                className="px-4 py-2 bg-[#FFCC00] hover:bg-[#e6b800] disabled:opacity-40 text-black text-xs font-bold uppercase tracking-wider transition"
+                className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-40 text-black text-xs font-bold uppercase tracking-wider transition"
               >
                 {isPostingUpdate ? "Posting..." : "Post Update"}
               </button>
@@ -626,14 +626,14 @@ function AdminProjectManageContent() {
           </form>
 
           {/* Section 5: Private Internal Channel */}
-          <div className="bg-[#0e0f13] border border-[#1f2229] p-6 flex flex-col h-[480px] text-xs">
-            <div className="border-b border-[#1f2229] pb-3 mb-3">
+          <div className="bg-[var(--card)] border border-[var(--border)] p-6 flex flex-col h-[480px] text-xs">
+            <div className="border-b border-[var(--border)] pb-3 mb-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-[#FFCC00]" />
+                  <Lock className="w-4 h-4 text-[var(--primary)]" />
                   <span>Editor & Admin Channel</span>
                 </h3>
-                <span className="text-[10px] bg-neutral-900 border border-[#1f2229] text-neutral-400 px-2 py-0.5 font-mono uppercase tracking-wider">
+                <span className="text-[10px] bg-neutral-900 border border-[var(--border)] text-neutral-400 px-2 py-0.5 font-mono uppercase tracking-wider">
                   Internal Only
                 </span>
               </div>
@@ -643,7 +643,7 @@ function AdminProjectManageContent() {
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-              {hasOlderMessages && <button type="button" onClick={() => void loadOlderMessages()} className="w-full py-2 text-xs text-[#FFCC00] hover:underline">Load earlier messages</button>}
+              {hasOlderMessages && <button type="button" onClick={() => void loadOlderMessages()} className="w-full py-2 text-xs text-[var(--primary)] hover:underline">Load earlier messages</button>}
               {(project.internal_messages || []).length === 0 ? (
                 <p className="text-neutral-500 text-center py-12 text-xs">
                   No internal notes recorded yet.
@@ -652,7 +652,7 @@ function AdminProjectManageContent() {
                 project.internal_messages.map((m) => (
                   <div
                     key={m.id}
-                    className="p-3 bg-[#050505] border border-[#1f2229] space-y-1"
+                    className="p-3 bg-[var(--background)] border border-[var(--border)] space-y-1"
                   >
                     <div className="flex items-center justify-between text-[11px] text-neutral-400">
                       <span className="font-semibold text-white">{m.sender_name}</span>
@@ -664,19 +664,19 @@ function AdminProjectManageContent() {
               )}
             </div>
 
-            <form onSubmit={handleSendInternalNote} className="pt-3 border-t border-[#1f2229] flex gap-2 mt-auto">
+            <form onSubmit={handleSendInternalNote} className="pt-3 border-t border-[var(--border)] flex gap-2 mt-auto">
               <textarea
                 value={internalMsg}
                 onChange={(e) => { setInternalMsg(e.target.value); setMessageRequestId(null); }}
                 onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
                 rows={2}
                 placeholder="Message editor..."
-                className="flex-1 resize-none bg-[#050505] border border-[#1f2229] px-3 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00]"
+                className="flex-1 resize-none bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[var(--primary)]"
               />
               <button
                 type="submit"
                 disabled={!internalMsg.trim() || isSendingMsg}
-                className="bg-[#FFCC00] hover:bg-[#e6b800] disabled:opacity-40 text-black p-2.5 transition"
+                className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-40 text-black p-2.5 transition"
                 title="Send note"
               >
                 <Send className="w-4 h-4" />

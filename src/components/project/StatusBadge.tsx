@@ -37,7 +37,7 @@ export function StatusBadge({
             status === "ready_for_review"
               ? "bg-emerald-400 animate-pulse"
               : status === "in_production"
-              ? "bg-[#FFCC00] animate-pulse"
+              ? "bg-[var(--primary)] animate-pulse"
               : status === "internal_review"
               ? "bg-amber-400 animate-pulse"
               : status === "delivered"

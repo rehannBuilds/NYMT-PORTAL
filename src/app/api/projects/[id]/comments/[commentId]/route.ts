@@ -7,11 +7,13 @@ export async function PATCH(
   _request: Request,
   context: { params: Promise<{ id: string; commentId: string }> }
 ) {
+  let mutationDuration = 0;
   try {
     const user = await requireUser();
     if (!user.email_verified) throw httpError(403, "Verify your email to continue.");
     const { id, commentId } = await context.params;
 
+    const mutationStartedAt = performance.now();
     const comment = await mutateDb((db) => {
       const project = db.projects.find((p) => p.id === id);
       if (!project || !canViewProject(user, project)) {
@@ -34,8 +36,9 @@ export async function PATCH(
       project.updated_at = new Date().toISOString();
       return item;
     });
+    mutationDuration = performance.now() - mutationStartedAt;
 
-    return json({ comment });
+    return json({ comment }, 200, { "Server-Timing": `state-mutate;dur=${mutationDuration.toFixed(1)}` });
   } catch (error) {
     return errorResponse(error);
   }

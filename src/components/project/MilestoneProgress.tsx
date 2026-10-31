@@ -41,23 +41,23 @@ export function MilestoneProgress({ status }: MilestoneProgressProps) {
   const currentStep = PROJECT_STATUS_CONFIG[status]?.stepIndex || 1;
 
   return (
-    <div className="w-full bg-[#0e0f13] border border-[#1f2229] p-5 sm:p-6">
+    <div className="w-full bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6">
       <div className="flex items-center justify-between mb-5">
         <h3 className="text-xs font-mono uppercase tracking-[0.18em] text-neutral-400">
           Production Pipeline Stage
         </h3>
-        <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#FFCC00]">
+        <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--primary)]">
           Stage: {PROJECT_STATUS_CONFIG[status]?.label}
         </span>
       </div>
 
       <div className="relative">
         {/* Background track line */}
-        <div className="absolute top-4 left-6 right-6 h-0.5 bg-[#1f2229] -translate-y-1/2 z-0" />
+        <div className="absolute top-4 left-6 right-6 h-0.5 bg-[var(--border)] -translate-y-1/2 z-0" />
 
         {/* Active progress fill */}
         <div
-          className="absolute top-4 left-6 h-0.5 bg-[#FFCC00] -translate-y-1/2 z-0 transition-all duration-300"
+          className="absolute top-4 left-6 h-0.5 bg-[var(--primary)] -translate-y-1/2 z-0 transition-all duration-300"
           style={{
             width: `${Math.min(
               100,
@@ -84,8 +84,8 @@ export function MilestoneProgress({ status }: MilestoneProgressProps) {
                     isCompleted
                       ? "bg-white text-black font-bold"
                       : isCurrent
-                      ? "bg-[#FFCC00] text-black font-bold ring-4 ring-[#FFCC00]/20"
-                      : "bg-[#050505] text-neutral-500 border border-[#1f2229]"
+                      ? "bg-[var(--primary)] text-black font-bold ring-4 ring-[var(--primary)]/20"
+                      : "bg-[var(--background)] text-neutral-500 border border-[var(--border)]"
                   }`}
                 >
                   {isCompleted ? (
@@ -99,7 +99,7 @@ export function MilestoneProgress({ status }: MilestoneProgressProps) {
                   <p
                     className={`text-xs font-bold uppercase tracking-wider ${
                       isCurrent
-                        ? "text-[#FFCC00]"
+                        ? "text-[var(--primary)]"
                         : isCompleted
                         ? "text-white"
                         : "text-neutral-500"

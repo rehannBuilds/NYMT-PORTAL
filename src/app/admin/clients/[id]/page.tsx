@@ -115,7 +115,7 @@ function ClientDetailContent() {
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center">
-        <div className="w-8 h-8 border-2 border-[#FFCC00] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-sm text-neutral-400">Loading client profile...</p>
       </div>
     );
@@ -124,20 +124,20 @@ function ClientDetailContent() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0e0f13] p-6 border border-[#1f2229]">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-[var(--card)] p-6 border border-[var(--border)]">
         <div className="flex items-center gap-4">
           <Link
             href="/admin"
-            className="p-3 bg-[#050505] border border-[#1f2229] text-neutral-400 hover:text-white transition"
+            className="p-3 bg-[var(--background)] border border-[var(--border)] text-neutral-400 hover:text-white transition"
           >
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
             <div className="flex items-center gap-3">
-              <span className="text-[11px] text-[#FFCC00] font-mono font-semibold uppercase tracking-[0.2em]">
+              <span className="text-[11px] text-[var(--primary)] font-mono font-semibold uppercase tracking-[0.2em]">
                 Client Profile
               </span>
-              <span className="text-[10px] bg-neutral-900 border border-[#1f2229] text-neutral-300 px-2 py-0.5 font-mono">
+              <span className="text-[10px] bg-neutral-900 border border-[var(--border)] text-neutral-300 px-2 py-0.5 font-mono">
                 {clientProjects.length} Projects Total
               </span>
             </div>
@@ -153,7 +153,7 @@ function ClientDetailContent() {
         {activeProject && (
           <Link
             href={`/admin/projects/${activeProject.id}`}
-            className="px-5 py-2.5 bg-[#FFCC00] hover:bg-[#e6b800] text-black font-bold uppercase tracking-wider text-xs transition"
+            className="px-5 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold uppercase tracking-wider text-xs transition"
           >
             Manage Active Project
           </Link>
@@ -162,7 +162,7 @@ function ClientDetailContent() {
 
       {/* Project Switcher Bar for Selected Client */}
       {clientProjects.length > 1 && (
-        <div className="flex items-center gap-2 bg-[#0e0f13] p-4 border border-[#1f2229] overflow-x-auto text-xs">
+        <div className="flex items-center gap-2 bg-[var(--card)] p-4 border border-[var(--border)] overflow-x-auto text-xs">
           <span className="text-neutral-400 font-mono uppercase tracking-wider shrink-0 text-[11px]">
             Switch Project:
           </span>
@@ -172,8 +172,8 @@ function ClientDetailContent() {
               onClick={() => setSelectedProjectId(p.id)}
               className={`px-4 py-2 font-medium transition shrink-0 flex items-center gap-2 ${
                 p.id === activeProject?.id
-                  ? "bg-[#FFCC00] text-black font-bold"
-                  : "bg-[#050505] text-neutral-400 hover:text-white border border-[#1f2229]"
+                  ? "bg-[var(--primary)] text-black font-bold"
+                  : "bg-[var(--background)] text-neutral-400 hover:text-white border border-[var(--border)]"
               }`}
             >
               <span>{p.title}</span>
@@ -189,8 +189,8 @@ function ClientDetailContent() {
           {/* Left 2 Cols: Specs, Drafts & Timestamp Revisions */}
           <div className="lg:col-span-2 space-y-8">
             {/* Project Overview Card */}
-            <div className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4 text-xs">
-              <div className="flex items-center justify-between border-b border-[#1f2229] pb-4">
+            <div className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4 text-xs">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
                 <div>
                   <h2 className="text-lg font-bold text-white uppercase tracking-tight">
                     {activeProject.title}
@@ -221,7 +221,7 @@ function ClientDetailContent() {
                   <span className="text-neutral-400 font-mono uppercase text-[10px] block">
                     Assigned Editor
                   </span>
-                  <p className="font-bold text-[#FFCC00] mt-0.5">
+                  <p className="font-bold text-[var(--primary)] mt-0.5">
                     {activeProject.assigned_editor_name || "Unassigned"}
                   </p>
                 </div>
@@ -237,10 +237,10 @@ function ClientDetailContent() {
             </div>
 
             {/* Client Supplied Assets */}
-            <div className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4 text-xs">
-              <div className="flex items-center justify-between border-b border-[#1f2229] pb-3">
+            <div className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4 text-xs">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Paperclip className="w-4 h-4 text-[#FFCC00]" />
+                  <Paperclip className="w-4 h-4 text-[var(--primary)]" />
                   <span>Client Supplied Assets</span>
                 </h3>
                 <span className="text-neutral-400 font-mono">
@@ -255,7 +255,7 @@ function ClientDetailContent() {
                   {activeProject.assets?.map((asset) => (
                     <div
                       key={asset.id}
-                      className="p-3 bg-[#050505] border border-[#1f2229] flex items-center justify-between"
+                      className="p-3 bg-[var(--background)] border border-[var(--border)] flex items-center justify-between"
                     >
                       <div className="truncate pr-2">
                         <p className="font-semibold text-white truncate">{asset.file_name}</p>
@@ -267,7 +267,7 @@ function ClientDetailContent() {
                         href={asset.file_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-2 bg-neutral-800 hover:bg-[#FFCC00] text-neutral-200 hover:text-black transition shrink-0"
+                        className="p-2 bg-neutral-800 hover:bg-[var(--primary)] text-neutral-200 hover:text-black transition shrink-0"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
@@ -278,10 +278,10 @@ function ClientDetailContent() {
             </div>
 
             {/* Draft Cuts List */}
-            <div className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4 text-xs">
-              <div className="flex items-center justify-between border-b border-[#1f2229] pb-3">
+            <div className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4 text-xs">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Film className="w-4 h-4 text-[#FFCC00]" />
+                  <Film className="w-4 h-4 text-[var(--primary)]" />
                   <span>Draft History</span>
                 </h3>
                 <span className="text-neutral-400 font-mono">
@@ -296,13 +296,13 @@ function ClientDetailContent() {
                   {activeProject.versions?.map((v) => (
                     <div
                       key={v.id}
-                      className="p-3 bg-[#050505] border border-[#1f2229] flex items-center justify-between"
+                      className="p-3 bg-[var(--background)] border border-[var(--border)] flex items-center justify-between"
                     >
                       <div>
                         <p className="font-bold text-white">{v.version_title}</p>
                         <p className="text-[10px] text-neutral-500 font-mono">{formatDate(v.created_at)}</p>
                       </div>
-                      <span className="text-xs font-mono uppercase text-[#FFCC00]">
+                      <span className="text-xs font-mono uppercase text-[var(--primary)]">
                         {v.is_client_ready ? "Released" : "Pending QA"}
                       </span>
                     </div>
@@ -317,11 +317,11 @@ function ClientDetailContent() {
             {/* Post Update Form */}
             <form
               onSubmit={handlePostClientUpdate}
-              className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4"
+              className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4"
             >
-              <div className="border-b border-[#1f2229] pb-3">
+              <div className="border-b border-[var(--border)] pb-3">
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Bell className="w-4 h-4 text-[#FFCC00]" />
+                  <Bell className="w-4 h-4 text-[var(--primary)]" />
                   <span>Post Studio Update to Client</span>
                 </h3>
               </div>
@@ -331,11 +331,11 @@ function ClientDetailContent() {
                 value={adminUpdateMsg}
                 onChange={(e) => setAdminUpdateMsg(e.target.value)}
                 placeholder="Operational message to client..."
-                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00]"
+                className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-[var(--primary)]"
               />
               <button
                 type="submit"
-                className="w-full py-2 bg-[#FFCC00] hover:bg-[#e6b800] text-black font-bold uppercase tracking-wider text-xs transition"
+                className="w-full py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold uppercase tracking-wider text-xs transition"
               >
                 Post Update
               </button>
@@ -344,11 +344,11 @@ function ClientDetailContent() {
             {/* Internal Notes */}
             <form
               onSubmit={handleSendInternalMsg}
-              className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4"
+              className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4"
             >
-              <div className="border-b border-[#1f2229] pb-3">
+              <div className="border-b border-[var(--border)] pb-3">
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-[#FFCC00]" />
+                  <Lock className="w-4 h-4 text-[var(--primary)]" />
                   <span>Internal Note on Project</span>
                 </h3>
               </div>
@@ -358,11 +358,11 @@ function ClientDetailContent() {
                 value={internalMsg}
                 onChange={(e) => setInternalMsg(e.target.value)}
                 placeholder="Internal editor directive or margin note..."
-                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00]"
+                className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-[var(--primary)]"
               />
               <button
                 type="submit"
-                className="w-full py-2 bg-neutral-800 hover:bg-[#FFCC00] text-white hover:text-black font-bold uppercase tracking-wider text-xs transition"
+                className="w-full py-2 bg-neutral-800 hover:bg-[var(--primary)] text-white hover:text-black font-bold uppercase tracking-wider text-xs transition"
               >
                 Save Internal Note
               </button>
@@ -370,7 +370,7 @@ function ClientDetailContent() {
           </div>
         </div>
       ) : (
-        <div className="bg-[#0e0f13] border border-[#1f2229] p-16 text-center text-xs">
+        <div className="bg-[var(--card)] border border-[var(--border)] p-16 text-center text-xs">
           <Clock className="w-8 h-8 text-neutral-600 mx-auto mb-3" />
           <h3 className="text-base font-bold text-white uppercase tracking-tight">No Projects Yet</h3>
           <p className="text-neutral-400 mt-1 max-w-sm mx-auto">

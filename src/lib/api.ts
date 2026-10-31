@@ -122,7 +122,7 @@ export const api = {
     }),
 
   toggleComment: (projectId: string, commentId: string) =>
-    request(`/api/projects/${projectId}/comments/${commentId}`, {
+    request<{ comment: import("./types").FeedbackComment }>(`/api/projects/${projectId}/comments/${commentId}`, {
       method: "PATCH",
     }),
 

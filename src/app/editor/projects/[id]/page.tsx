@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
+import { optimisticallyToggleComment, replaceComment, restoreComment } from "@/lib/comment-state";
 import {
   Project,
   ProjectStatus,
@@ -29,6 +30,7 @@ import {
   Send,
   Eye,
   Check,
+  Loader2,
   AlertCircle,
   FileText,
   Clock,
@@ -45,6 +47,9 @@ function EditorProjectWorkspaceContent() {
   const [selectedVersion, setSelectedVersion] = useState<ProjectVersion | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pendingCommentIds, setPendingCommentIds] = useState<Set<string>>(() => new Set());
+  const pendingCommentIdsRef = useRef(new Set<string>());
+  const [commentActionError, setCommentActionError] = useState<string | null>(null);
 
   // Structured Progress Update form
   const [updateTitle, setUpdateTitle] = useState("Revisions in Progress");
@@ -123,7 +128,7 @@ function EditorProjectWorkspaceContent() {
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center">
-        <div className="w-8 h-8 border-2 border-[#FFCC00] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-sm text-neutral-400">Loading editor workspace...</p>
       </div>
     );
@@ -132,8 +137,8 @@ function EditorProjectWorkspaceContent() {
   if (error || !project) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center">
-        <div className="w-14 h-14 bg-[#0e0f13] rounded-none flex items-center justify-center mx-auto mb-4 border border-[#1f2229]">
-          <Scissors className="w-6 h-6 text-[#FFCC00]" />
+        <div className="w-14 h-14 bg-[var(--card)] rounded-none flex items-center justify-center mx-auto mb-4 border border-[var(--border)]">
+          <Scissors className="w-6 h-6 text-[var(--primary)]" />
         </div>
         <h2 className="text-2xl font-black uppercase text-white tracking-tight">Project Not Accessible</h2>
         <p className="text-neutral-400 text-sm mt-2 max-w-md mx-auto leading-relaxed">
@@ -141,7 +146,7 @@ function EditorProjectWorkspaceContent() {
         </p>
         <Link
           href="/editor"
-          className="mt-6 inline-flex items-center gap-2 bg-[#FFCC00] hover:bg-[#e6b800] text-black text-xs font-bold uppercase tracking-wider px-5 py-3 transition"
+          className="mt-6 inline-flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black text-xs font-bold uppercase tracking-wider px-5 py-3 transition"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Back to Assigned Pipeline</span>
@@ -160,11 +165,22 @@ function EditorProjectWorkspaceContent() {
   };
 
   const handleToggleResolve = async (commentId: string) => {
+    if (pendingCommentIdsRef.current.has(commentId)) return;
+    const previous = project.comments.find((comment) => comment.id === commentId);
+    if (!previous) return;
+    pendingCommentIdsRef.current.add(commentId);
+    setPendingCommentIds((current) => new Set(current).add(commentId));
+    setCommentActionError(null);
+    setProject((current) => current ? optimisticallyToggleComment(current, commentId, user?.full_name || "Editor").project : current);
     try {
-      await api.toggleComment(project.id, commentId);
-      await refreshProject();
+      const result = await api.toggleComment(project.id, commentId);
+      setProject((current) => current ? replaceComment(current, result.comment) : current);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to toggle comment");
+      setProject((current) => current ? restoreComment(current, previous) : current);
+      setCommentActionError(err instanceof Error ? err.message : "Could not update this note. Try again.");
+    } finally {
+      pendingCommentIdsRef.current.delete(commentId);
+      setPendingCommentIds((current) => { const next = new Set(current); next.delete(commentId); return next; });
     }
   };
 
@@ -274,18 +290,18 @@ function EditorProjectWorkspaceContent() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0e0f13] p-6 border border-[#1f2229]">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-[var(--card)] p-6 border border-[var(--border)]">
         <div className="flex items-center gap-4">
           <Link
             href="/editor"
-            className="p-3 bg-[#050505] border border-[#1f2229] text-neutral-400 hover:text-white transition"
+            className="p-3 bg-[var(--background)] border border-[var(--border)] text-neutral-400 hover:text-white transition"
             title="Back to assigned list"
           >
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
             <div className="flex items-center gap-3">
-              <span className="text-[11px] text-[#FFCC00] font-mono font-semibold uppercase tracking-[0.2em]">
+              <span className="text-[11px] text-[var(--primary)] font-mono font-semibold uppercase tracking-[0.2em]">
                 Editor Suite
               </span>
               <StatusBadge status={project.status} size="sm" />
@@ -310,7 +326,7 @@ function EditorProjectWorkspaceContent() {
           <select
             value={project.status}
             onChange={(e) => handleStatusChange(e.target.value as ProjectStatus)}
-            className="bg-[#050505] border border-[#1f2229] px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#FFCC00] uppercase font-mono tracking-wider cursor-pointer"
+            className="bg-[var(--background)] border border-[var(--border)] px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[var(--primary)] uppercase font-mono tracking-wider cursor-pointer"
           >
             {project.status === "submitted" && <option value="submitted" disabled>Submitted</option>}
             {project.status === "confirmed" && <option value="confirmed" disabled>Confirmed</option>}
@@ -329,10 +345,10 @@ function EditorProjectWorkspaceContent() {
         {/* Left 2 Cols: Client Assets, Video Review, Comments & Upload Cut */}
         <div className="lg:col-span-2 space-y-8">
           {/* Section 1: Client Provided Resources & Preferences */}
-          <div className="bg-[#0e0f13] border border-[#1f2229] p-6 sm:p-7 space-y-5">
-            <div className="border-b border-[#1f2229] pb-4 flex items-center justify-between">
+          <div className="bg-[var(--card)] border border-[var(--border)] p-6 sm:p-7 space-y-5">
+            <div className="border-b border-[var(--border)] pb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Paperclip className="w-4 h-4 text-[#FFCC00]" />
+                <Paperclip className="w-4 h-4 text-[var(--primary)]" />
                 <span>Client Provided Resources & Creative Brief</span>
               </h3>
               <span className="text-neutral-400 font-mono text-xs">
@@ -350,7 +366,7 @@ function EditorProjectWorkspaceContent() {
                 {clientAssets.map((asset) => (
                   <div
                     key={asset.id}
-                    className="p-3 bg-[#050505] border border-[#1f2229] flex items-center justify-between text-xs"
+                    className="p-3 bg-[var(--background)] border border-[var(--border)] flex items-center justify-between text-xs"
                   >
                     <div className="truncate pr-3">
                       <p className="font-semibold text-white truncate">{asset.file_name}</p>
@@ -362,7 +378,7 @@ function EditorProjectWorkspaceContent() {
                       href={asset.file_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-2 bg-[#0e0f13] hover:bg-[#FFCC00] text-neutral-300 hover:text-black border border-[#1f2229] transition shrink-0"
+                      className="p-2 bg-[var(--card)] hover:bg-[var(--primary)] text-neutral-300 hover:text-black border border-[var(--border)] transition shrink-0"
                       title="Open asset file"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -373,7 +389,7 @@ function EditorProjectWorkspaceContent() {
             )}
 
             {/* Step 3 Preferences */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#1f2229] text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[var(--border)] text-xs">
               <div className="space-y-1">
                 <span className="text-neutral-400 font-mono uppercase tracking-wider text-[11px] block">
                   Preferred Font Style:
@@ -397,7 +413,7 @@ function EditorProjectWorkspaceContent() {
                   <span className="text-neutral-400 font-mono uppercase tracking-wider text-[11px] block">
                     Reference Video Links:
                   </span>
-                  <ul className="text-[#FFCC00] space-y-1">
+                  <ul className="text-[var(--primary)] space-y-1">
                     {project.reference_links.map((link, i) => (
                       <li key={i}>
                         <a
@@ -419,7 +435,7 @@ function EditorProjectWorkspaceContent() {
                   <span className="text-neutral-400 font-mono uppercase tracking-wider text-[11px] block">
                     Extra Client Instructions:
                   </span>
-                  <p className="text-neutral-300 bg-[#050505] p-3 border border-[#1f2229] leading-relaxed">
+                  <p className="text-neutral-300 bg-[var(--background)] p-3 border border-[var(--border)] leading-relaxed">
                     {project.extra_preferences}
                   </p>
                 </div>
@@ -436,21 +452,24 @@ function EditorProjectWorkspaceContent() {
                 onVersionSelect={(v) => setSelectedVersion(v)}
                 onAddComment={handleAddComment}
                 onToggleResolveComment={handleToggleResolve}
+                pendingCommentIds={pendingCommentIds}
                 currentUserRole={role || "editor"}
                 currentUserName={user?.full_name || "Lead Editor"}
               />
 
               {/* Actionable Revisions Checklist */}
-              <div className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4">
-                <div className="flex items-center justify-between border-b border-[#1f2229] pb-4">
+              <div className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
                   <h3 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#FFCC00]" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--primary)]" />
                     <span>Actionable Revision Checklist — {selectedVersion.version_title}</span>
                   </h3>
                   <span className="text-xs font-mono text-neutral-400">
                     {unresolvedComments.length} Open / {comments.length} Total
                   </span>
                 </div>
+
+                {commentActionError && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">{commentActionError}</p>}
 
                 {comments.length === 0 ? (
                   <p className="text-neutral-500 text-center py-6 text-xs">
@@ -463,13 +482,13 @@ function EditorProjectWorkspaceContent() {
                         key={c.id}
                         className={`p-4 border flex items-start justify-between gap-4 transition ${
                           c.is_resolved
-                            ? "bg-[#050505]/60 border-[#1f2229]/60 opacity-60"
-                            : "bg-[#050505] border-[#1f2229]"
+                            ? "bg-[var(--background)]/60 border-[var(--border)]/60 opacity-60"
+                            : "bg-[var(--background)] border-[var(--border)]"
                         }`}
                       >
                         <div className="space-y-1 flex-1">
                           <div className="flex items-center gap-2.5">
-                            <span className="font-mono text-[#FFCC00] font-bold text-xs bg-black px-2 py-0.5 border border-[#1f2229]">
+                            <span className="font-mono text-[var(--primary)] font-bold text-xs bg-black px-2 py-0.5 border border-[var(--border)]">
                               {c.timestamp_formatted}
                             </span>
                             <span className="text-neutral-300 font-semibold text-xs">
@@ -483,14 +502,16 @@ function EditorProjectWorkspaceContent() {
 
                         <button
                           onClick={() => handleToggleResolve(c.id)}
-                          className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition flex items-center gap-1.5 shrink-0 ${
+                          disabled={pendingCommentIds.has(c.id)}
+                          aria-busy={pendingCommentIds.has(c.id)}
+                          className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition flex items-center gap-1.5 shrink-0 disabled:cursor-wait disabled:opacity-70 ${
                             c.is_resolved
-                              ? "bg-neutral-800 text-neutral-400 border border-[#1f2229]"
-                              : "bg-[#FFCC00] hover:bg-[#e6b800] text-black"
+                              ? "bg-neutral-800 text-neutral-400 border border-[var(--border)]"
+                              : "bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black"
                           }`}
                         >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>{c.is_resolved ? "Resolved" : "Mark Done"}</span>
+                          {pendingCommentIds.has(c.id) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                          <span>{pendingCommentIds.has(c.id) ? "Saving…" : c.is_resolved ? "Resolved" : "Mark Done"}</span>
                         </button>
                       </div>
                     ))}
@@ -499,7 +520,7 @@ function EditorProjectWorkspaceContent() {
               </div>
             </div>
           ) : (
-            <div className="bg-[#0e0f13] border border-[#1f2229] p-12 text-center text-xs">
+            <div className="bg-[var(--card)] border border-[var(--border)] p-12 text-center text-xs">
               <Clock className="w-8 h-8 text-neutral-600 mx-auto mb-3" />
               <h3 className="text-base font-bold text-white uppercase tracking-tight">No Drafts Uploaded Yet</h3>
               <p className="text-neutral-400 text-xs mt-1 max-w-sm mx-auto">
@@ -509,11 +530,11 @@ function EditorProjectWorkspaceContent() {
           )}
 
           {/* Section 3: Upload Draft Version (Drag & Drop or File Picker) */}
-          <div className="bg-[#0e0f13] border border-[#1f2229] p-6 sm:p-7 space-y-4">
-            <div className="border-b border-[#1f2229] pb-4 flex items-center justify-between">
+          <div className="bg-[var(--card)] border border-[var(--border)] p-6 sm:p-7 space-y-4">
+            <div className="border-b border-[var(--border)] pb-4 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Film className="w-4 h-4 text-[#FFCC00]" />
+                  <Film className="w-4 h-4 text-[var(--primary)]" />
                   <span>Upload Draft Video Cut</span>
                 </h3>
                 <p className="text-xs text-neutral-400 mt-1">
@@ -539,11 +560,11 @@ function EditorProjectWorkspaceContent() {
           {/* Section 4: Post Structured Progress Update */}
           <form
             onSubmit={handlePostProgressUpdate}
-            className="bg-[#0e0f13] border border-[#1f2229] p-6 space-y-4 text-xs"
+            className="bg-[var(--card)] border border-[var(--border)] p-6 space-y-4 text-xs"
           >
-            <div className="border-b border-[#1f2229] pb-3">
+            <div className="border-b border-[var(--border)] pb-3">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#FFCC00]" />
+                <Bell className="w-4 h-4 text-[var(--primary)]" />
                 <span>Post Progress Update to Client</span>
               </h3>
               <p className="text-xs text-neutral-400 mt-1">
@@ -564,7 +585,7 @@ function EditorProjectWorkspaceContent() {
                   if (val === "ready_for_review") setUpdateTitle("Draft Ready for Review");
                   if (val === "final_uploaded") setUpdateTitle("Final Cut Rendered");
                 }}
-                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)]"
               >
                 <option value="work_started">Work Started</option>
                 <option value="editing_progress">Editing in Progress</option>
@@ -580,7 +601,7 @@ function EditorProjectWorkspaceContent() {
                 type="text"
                 value={updateTitle}
                 onChange={(e) => setUpdateTitle(e.target.value)}
-                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#FFCC00]"
+                className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
 
@@ -592,18 +613,18 @@ function EditorProjectWorkspaceContent() {
                 value={updateMessage}
                 onChange={(e) => setUpdateMessage(e.target.value)}
                 placeholder="e.g. Rough assembly finished. Polishing audio mix now."
-                className="w-full bg-[#050505] border border-[#1f2229] px-3 py-2 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00] leading-relaxed"
+                className="w-full bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-[var(--primary)] leading-relaxed"
               />
             </div>
 
             <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-[#FFCC00] font-semibold">
+              <span className="text-xs text-[var(--primary)] font-semibold">
                 {updateSuccess ? "✓ Update posted to client feed!" : ""}
               </span>
               <button
                 type="submit"
                 disabled={isPostingUpdate || !updateMessage.trim()}
-                className="px-4 py-2 bg-[#FFCC00] hover:bg-[#e6b800] disabled:opacity-40 text-black text-xs font-bold uppercase tracking-wider transition"
+                className="px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-40 text-black text-xs font-bold uppercase tracking-wider transition"
               >
                 {isPostingUpdate ? "Posting..." : "Post Update"}
               </button>
@@ -611,14 +632,14 @@ function EditorProjectWorkspaceContent() {
           </form>
 
           {/* Section 5: Private Editor <-> Admin Communication Channel */}
-          <div className="bg-[#0e0f13] border border-[#1f2229] p-6 flex flex-col h-[480px] text-xs">
-            <div className="border-b border-[#1f2229] pb-3 mb-3">
+          <div className="bg-[var(--card)] border border-[var(--border)] p-6 flex flex-col h-[480px] text-xs">
+            <div className="border-b border-[var(--border)] pb-3 mb-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-[#FFCC00]" />
+                  <Lock className="w-4 h-4 text-[var(--primary)]" />
                   <span>Editor & Admin Channel</span>
                 </h3>
-                <span className="text-[10px] bg-neutral-900 border border-[#1f2229] text-neutral-400 px-2 py-0.5 font-mono uppercase tracking-wider">
+                <span className="text-[10px] bg-neutral-900 border border-[var(--border)] text-neutral-400 px-2 py-0.5 font-mono uppercase tracking-wider">
                   Internal Only
                 </span>
               </div>
@@ -628,7 +649,7 @@ function EditorProjectWorkspaceContent() {
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-              {hasOlderMessages && <button type="button" onClick={() => void loadOlderMessages()} className="w-full py-2 text-xs text-[#FFCC00] hover:underline">Load earlier messages</button>}
+              {hasOlderMessages && <button type="button" onClick={() => void loadOlderMessages()} className="w-full py-2 text-xs text-[var(--primary)] hover:underline">Load earlier messages</button>}
               {(project.internal_messages || []).length === 0 ? (
                 <p className="text-neutral-500 text-center py-12 text-xs">
                   No internal notes yet between Editor and Admin.
@@ -637,7 +658,7 @@ function EditorProjectWorkspaceContent() {
                 project.internal_messages.map((m) => (
                   <div
                     key={m.id}
-                    className="p-3 bg-[#050505] border border-[#1f2229] space-y-1"
+                    className="p-3 bg-[var(--background)] border border-[var(--border)] space-y-1"
                   >
                     <div className="flex items-center justify-between text-[11px] text-neutral-400">
                       <span className="font-semibold text-white">{m.sender_name}</span>
@@ -649,19 +670,19 @@ function EditorProjectWorkspaceContent() {
               )}
             </div>
 
-            <form onSubmit={handleSendAdminMessage} className="pt-3 border-t border-[#1f2229] flex gap-2 mt-auto">
+            <form onSubmit={handleSendAdminMessage} className="pt-3 border-t border-[var(--border)] flex gap-2 mt-auto">
               <textarea
                 value={internalMsg}
                 onChange={(e) => { setInternalMsg(e.target.value); setMessageRequestId(null); }}
                 onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
                 rows={2}
                 placeholder="Message admin Marcus..."
-                className="flex-1 resize-none bg-[#050505] border border-[#1f2229] px-3 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00]"
+                className="flex-1 resize-none bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[var(--primary)]"
               />
               <button
                 type="submit"
                 disabled={!internalMsg.trim() || isSendingMsg}
-                className="bg-[#FFCC00] hover:bg-[#e6b800] disabled:opacity-40 text-black p-2.5 transition"
+                className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-40 text-black p-2.5 transition"
                 title="Send note"
               >
                 <Send className="w-4 h-4" />

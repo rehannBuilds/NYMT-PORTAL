@@ -18,7 +18,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="h-full antialiased dark">
-      <body className="min-h-full flex flex-col bg-[#050505] text-zinc-100 selection:bg-[#FFCC00] selection:text-black font-sans">
+      <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)] selection:bg-[var(--primary)] selection:text-white font-sans">
         <AuthProvider>
           <Suspense fallback={null}>
             <Navbar />

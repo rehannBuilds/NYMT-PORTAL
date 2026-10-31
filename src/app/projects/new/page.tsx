@@ -196,7 +196,7 @@ export default function NewProjectPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 w-full">
       {/* Title & Progress Header */}
       <div className="mb-10">
-        <span className="text-[11px] font-bold tracking-widest text-[#FFCC00] uppercase block">
+        <span className="text-[11px] font-bold tracking-widest text-[var(--primary)] uppercase block">
           Creative Intake Portal
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mt-1">
@@ -220,9 +220,9 @@ export default function NewProjectPage() {
                 onClick={() => setCurrentStep(s.num)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
                   currentStep === s.num
-                    ? "bg-[#FFCC00] text-black shadow-lg shadow-yellow-500/10"
+                    ? "bg-[var(--primary)] text-black shadow-lg shadow-yellow-500/10"
                     : currentStep > s.num
-                    ? "bg-zinc-900 text-[#FFCC00] border border-zinc-800"
+                    ? "bg-zinc-900 text-[var(--primary)] border border-zinc-800"
                     : "bg-zinc-950 text-zinc-500 border border-zinc-900"
                 }`}
               >
@@ -244,13 +244,13 @@ export default function NewProjectPage() {
       {/* Main Multi-Step Form */}
       <form
         onSubmit={handleSubmit}
-        className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-6 sm:p-8 space-y-7 shadow-2xl"
+        className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-6 sm:p-8 space-y-7 shadow-2xl"
       >
         {/* STEP 1: BASICS */}
         {currentStep === 1 && (
           <div className="space-y-6">
             <h2 className="text-base font-bold text-white uppercase tracking-wider border-b border-zinc-800 pb-3 flex items-center gap-2.5">
-              <Film className="w-5 h-5 text-[#FFCC00]" />
+              <Film className="w-5 h-5 text-[var(--primary)]" />
               <span>Step 1: Project Format & Objectives</span>
             </h2>
 
@@ -265,7 +265,7 @@ export default function NewProjectPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Q4 Brand Reveal Video — Cinematic Cut"
-                  className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
@@ -278,7 +278,7 @@ export default function NewProjectPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe the objective, tone, key message, and audience for this cut..."
-                  className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
@@ -304,8 +304,8 @@ export default function NewProjectPage() {
                       onClick={() => setVideoType(type.id as VideoType)}
                       className={`p-3 rounded-xl border text-left transition ${
                         videoType === type.id
-                          ? "bg-yellow-400/10 border-[#FFCC00] text-[#FFCC00] font-bold"
-                          : "bg-[#121318] border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
+                          ? "bg-yellow-400/10 border-[var(--primary)] text-[var(--primary)] font-bold"
+                          : "bg-[var(--input)] border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
                       }`}
                     >
                       <span className="text-xs">{type.label}</span>
@@ -333,8 +333,8 @@ export default function NewProjectPage() {
                         onClick={() => setAspectRatio(ar.id as AspectRatio)}
                         className={`p-2.5 rounded-xl border text-center transition ${
                           aspectRatio === ar.id
-                            ? "bg-[#FFCC00] text-black border-[#FFCC00] font-bold"
-                            : "bg-[#121318] border-zinc-800 text-zinc-400 hover:text-white"
+                            ? "bg-[var(--primary)] text-black border-[var(--primary)] font-bold"
+                            : "bg-[var(--input)] border-zinc-800 text-zinc-400 hover:text-white"
                         }`}
                       >
                         <p className="font-extrabold text-xs">{ar.label}</p>
@@ -353,7 +353,7 @@ export default function NewProjectPage() {
                     value={targetDuration}
                     onChange={(e) => setTargetDuration(e.target.value)}
                     placeholder="e.g. 60 seconds, 3-5 minutes"
-                    className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+                    className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)]"
                   />
                 </div>
               </div>
@@ -365,14 +365,14 @@ export default function NewProjectPage() {
         {currentStep === 2 && (
           <div className="space-y-6">
             <h2 className="text-base font-bold text-white uppercase tracking-wider border-b border-zinc-800 pb-3 flex items-center gap-2.5">
-              <Upload className="w-5 h-5 text-[#FFCC00]" />
+              <Upload className="w-5 h-5 text-[var(--primary)]" />
               <span>Step 2: Source Media & Assets</span>
             </h2>
 
             {/* Upload Dropzones */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <label className="border border-dashed border-zinc-700 hover:border-[#FFCC00] bg-[#121318] rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition group">
-                <FileAudio className="w-7 h-7 text-[#FFCC00] mb-2 group-hover:scale-110 transition" />
+              <label className="border border-dashed border-zinc-700 hover:border-[var(--primary)] bg-[var(--input)] rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition group">
+                <FileAudio className="w-7 h-7 text-[var(--primary)] mb-2 group-hover:scale-110 transition" />
                 <span className="text-sm font-bold text-white">Voiceover / Audio</span>
                 <span className="text-xs text-zinc-500 mt-0.5">MP3, WAV, AAC</span>
                 <input
@@ -384,7 +384,7 @@ export default function NewProjectPage() {
                 />
               </label>
 
-              <label className="border border-dashed border-zinc-700 hover:border-[#FFCC00] bg-[#121318] rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition group">
+              <label className="border border-dashed border-zinc-700 hover:border-[var(--primary)] bg-[var(--input)] rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition group">
                 <FileVideo className="w-7 h-7 text-sky-400 mb-2 group-hover:scale-110 transition" />
                 <span className="text-sm font-bold text-white">Clips / Raw Media</span>
                 <span className="text-xs text-zinc-500 mt-0.5">MP4, MOV, ProRes</span>
@@ -397,7 +397,7 @@ export default function NewProjectPage() {
                 />
               </label>
 
-              <label className="border border-dashed border-zinc-700 hover:border-[#FFCC00] bg-[#121318] rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition group">
+              <label className="border border-dashed border-zinc-700 hover:border-[var(--primary)] bg-[var(--input)] rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition group">
                 <ImageIcon className="w-7 h-7 text-emerald-400 mb-2 group-hover:scale-110 transition" />
                 <span className="text-sm font-bold text-white">Brand Logos & Kit</span>
                 <span className="text-xs text-zinc-500 mt-0.5">PNG, SVG, ZIP, PDF</span>
@@ -412,18 +412,18 @@ export default function NewProjectPage() {
             </div>
 
             {/* Cloud Footage Drive Link */}
-            <div className="bg-[#121318] border border-zinc-800 p-4 rounded-xl space-y-2 text-sm">
+            <div className="bg-[var(--input)] border border-zinc-800 p-4 rounded-xl space-y-2 text-sm">
               <label className="block font-bold text-zinc-300 text-xs uppercase tracking-wider">
                 Large Footage Cloud Folder Link (Optional)
               </label>
               <div className="flex items-center gap-2">
-                <LinkIcon className="w-4 h-4 text-[#FFCC00] shrink-0 ml-1" />
+                <LinkIcon className="w-4 h-4 text-[var(--primary)] shrink-0 ml-1" />
                 <input
                   type="url"
                   value={footageDriveLink}
                   onChange={(e) => setFootageDriveLink(e.target.value)}
                   placeholder="https://drive.google.com/drive/folders/... or Dropbox link"
-                  className="w-full bg-[#07080a] border border-zinc-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--surface)] border border-zinc-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
               <p className="text-xs text-zinc-500">
@@ -441,10 +441,10 @@ export default function NewProjectPage() {
                   {assets.map((asset) => (
                     <div
                       key={asset.id}
-                      className="flex items-center justify-between p-3 rounded-xl bg-[#121318] border border-zinc-800 text-sm"
+                      className="flex items-center justify-between p-3 rounded-xl bg-[var(--input)] border border-zinc-800 text-sm"
                     >
                       <div className="flex items-center gap-3 truncate">
-                        <CheckCircle2 className="w-4 h-4 text-[#FFCC00] shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0" />
                         <span className="text-white font-medium truncate">{asset.name}</span>
                         <span className="text-xs text-zinc-500 uppercase">
                           {(asset.size / 1024 / 1024).toFixed(1)} MB • {asset.type}
@@ -492,7 +492,7 @@ export default function NewProjectPage() {
                     value={refUrlInput}
                     onChange={(e) => setRefUrlInput(e.target.value)}
                     placeholder="https://youtube.com/watch?v=... or reference URL"
-                    className="flex-1 bg-[#121318] border border-zinc-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+                    className="flex-1 bg-[var(--input)] border border-zinc-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)]"
                   />
                   <button
                     type="button"
@@ -508,7 +508,7 @@ export default function NewProjectPage() {
                     {referenceLinks.map((url, i) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between p-2.5 rounded-xl bg-[#121318] border border-zinc-800 text-xs text-[#FFCC00]"
+                        className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--input)] border border-zinc-800 text-xs text-[var(--primary)]"
                       >
                         <a href={url} target="_blank" rel="noreferrer" className="truncate hover:underline">
                           {url}
@@ -529,7 +529,7 @@ export default function NewProjectPage() {
               {/* Field 2: Preferred Font Style */}
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Type className="w-4 h-4 text-[#FFCC00]" />
+                  <Type className="w-4 h-4 text-[var(--primary)]" />
                   <span>2. Preferred Font Style (Optional)</span>
                 </label>
                 <p className="text-xs text-zinc-400">
@@ -540,14 +540,14 @@ export default function NewProjectPage() {
                   value={preferredFontStyle}
                   onChange={(e) => setPreferredFontStyle(e.target.value)}
                   placeholder="e.g. Modern Sans-Serif (Geist / Inter), bold dynamic captions"
-                  className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
               {/* Field 3: Music Preference */}
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Music className="w-4 h-4 text-[#FFCC00]" />
+                  <Music className="w-4 h-4 text-[var(--primary)]" />
                   <span>3. Music Preference (Optional)</span>
                 </label>
                 <p className="text-xs text-zinc-400">
@@ -558,7 +558,7 @@ export default function NewProjectPage() {
                   value={musicPreference}
                   onChange={(e) => setMusicPreference(e.target.value)}
                   placeholder="e.g. Upbeat electronic synth, subtle lo-fi beat, or Spotify link"
-                  className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
@@ -572,7 +572,7 @@ export default function NewProjectPage() {
                   value={extraPreferences}
                   onChange={(e) => setExtraPreferences(e.target.value)}
                   placeholder="Any additional instructions or specific priorities for the editing team..."
-                  className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
             </div>
@@ -583,17 +583,17 @@ export default function NewProjectPage() {
         {currentStep === 4 && (
           <div className="space-y-6">
             <h2 className="text-base font-bold text-white uppercase tracking-wider border-b border-zinc-800 pb-3 flex items-center gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-[#FFCC00]" />
+              <CheckCircle2 className="w-5 h-5 text-[var(--primary)]" />
               <span>Step 4: Review Submission Summary</span>
             </h2>
 
-            <div className="bg-[#121318] rounded-2xl p-6 border border-zinc-800 space-y-4 text-sm">
+            <div className="bg-[var(--input)] rounded-2xl p-6 border border-zinc-800 space-y-4 text-sm">
               <div className="flex items-start justify-between border-b border-zinc-800/80 pb-4">
                 <div>
                   <h3 className="text-lg font-bold text-white">{title || "Untitled Project"}</h3>
                   <p className="text-zinc-400 text-xs mt-1">{description || "No overview provided"}</p>
                 </div>
-                <span className="bg-yellow-400/10 text-[#FFCC00] text-xs px-3 py-1 rounded-full border border-yellow-400/20 font-bold">
+                <span className="bg-yellow-400/10 text-[var(--primary)] text-xs px-3 py-1 rounded-full border border-yellow-400/20 font-bold">
                   {aspectRatio} • {videoType.replace(/_/g, " ")}
                 </span>
               </div>
@@ -605,7 +605,7 @@ export default function NewProjectPage() {
                 </div>
                 <div>
                   <span className="text-zinc-500 block uppercase font-bold text-[10px]">Attached Assets:</span>
-                  <span className="text-[#FFCC00] font-semibold text-sm">{assets.length} file(s)</span>
+                  <span className="text-[var(--primary)] font-semibold text-sm">{assets.length} file(s)</span>
                 </div>
                 <div>
                   <span className="text-zinc-500 block uppercase font-bold text-[10px]">Font Preference:</span>
@@ -623,7 +623,7 @@ export default function NewProjectPage() {
               {referenceLinks.length > 0 && (
                 <div className="border-t border-zinc-800/80 pt-3 text-xs">
                   <span className="text-zinc-500 block uppercase font-bold text-[10px] mb-1">Reference Links:</span>
-                  <ul className="text-[#FFCC00] space-y-0.5 list-disc list-inside truncate">
+                  <ul className="text-[var(--primary)] space-y-0.5 list-disc list-inside truncate">
                     {referenceLinks.map((r, i) => (
                       <li key={i} className="truncate">{r}</li>
                     ))}
@@ -640,7 +640,7 @@ export default function NewProjectPage() {
             </div>
 
             <div className="bg-yellow-400/5 border border-yellow-400/20 rounded-xl p-4 flex items-center gap-3 text-xs text-zinc-300">
-              <CheckCircle2 className="w-5 h-5 text-[#FFCC00] shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-[var(--primary)] shrink-0" />
               <span>
                 Once submitted, your project will be persisted to the studio database and assigned to a video editor.
               </span>
@@ -673,7 +673,7 @@ export default function NewProjectPage() {
                 }
                 setCurrentStep(currentStep + 1);
               }}
-              className="px-6 py-3 rounded-xl bg-[#FFCC00] hover:bg-[#E6B800] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 transition shadow-lg shadow-yellow-500/10"
+              className="px-6 py-3 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 transition shadow-lg shadow-yellow-500/10"
             >
               <span>Continue</span>
               <ChevronRight className="w-4 h-4" />
@@ -682,7 +682,7 @@ export default function NewProjectPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-7 py-3 rounded-xl bg-[#FFCC00] hover:bg-[#E6B800] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 transition shadow-lg shadow-yellow-500/10 disabled:opacity-50"
+              className="px-7 py-3 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 transition shadow-lg shadow-yellow-500/10 disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

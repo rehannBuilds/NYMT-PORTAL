@@ -33,18 +33,18 @@ export function Navbar() {
   };
 
   return (
-    <nav className="sticky top-0 z-50 bg-[#050505]/95 backdrop-blur-md border-b border-zinc-800/80">
+    <nav className="portal-nav sticky top-0 z-50 border-b">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center gap-8">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-center text-[#FFCC00] group-hover:border-[#FFCC00] transition">
+              <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-center text-[var(--primary)] group-hover:border-[var(--primary)] transition">
                 <Film className="w-4 h-4" />
               </div>
               <div className="flex flex-col">
                 <span className="font-extrabold text-base tracking-tight text-white">
-                  NYMT <span className="text-[#FFCC00]">VIDEOS</span>
+                  NYMT <span className="text-[var(--primary)]">VIDEOS</span>
                 </span>
                 <span className="text-[9px] tracking-widest text-zinc-500 uppercase font-semibold">
                   Creative Post-Production
@@ -65,7 +65,7 @@ export function Navbar() {
                           : "text-zinc-400 hover:text-white"
                       }`}
                     >
-                      <LayoutDashboard className="w-4 h-4 text-[#FFCC00]" />
+                      <LayoutDashboard className="w-4 h-4 text-[var(--primary)]" />
                       <span>Dashboard</span>
                     </Link>
                     <Link
@@ -76,7 +76,7 @@ export function Navbar() {
                           : "text-zinc-400 hover:text-white"
                       }`}
                     >
-                      <PlusCircle className="w-4 h-4 text-[#FFCC00]" />
+                      <PlusCircle className="w-4 h-4 text-[var(--primary)]" />
                       <span>New Project</span>
                     </Link>
                   </>
@@ -91,7 +91,7 @@ export function Navbar() {
                         : "text-zinc-400 hover:text-white"
                     }`}
                   >
-                    <Scissors className="w-4 h-4 text-[#FFCC00]" />
+                    <Scissors className="w-4 h-4 text-[var(--primary)]" />
                     <span>Assigned Projects</span>
                   </Link>
                 )}
@@ -106,7 +106,7 @@ export function Navbar() {
                           : "text-zinc-400 hover:text-white"
                       }`}
                     >
-                      <Shield className="w-4 h-4 text-[#FFCC00]" />
+                      <Shield className="w-4 h-4 text-[var(--primary)]" />
                       <span>Admin Control</span>
                     </Link>
                     <Link
@@ -144,7 +144,7 @@ export function Navbar() {
                 {role === "client" && (
                   <Link
                     href="/projects/new"
-                    className="hidden sm:inline-flex items-center gap-2 bg-[#FFCC00] hover:bg-[#E6B800] text-black font-bold text-xs tracking-wider uppercase px-4 py-2 rounded-xl transition shadow-lg shadow-yellow-500/10"
+                    className="hidden sm:inline-flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold text-xs tracking-wider uppercase px-4 py-2 rounded-xl transition shadow-lg shadow-yellow-500/10"
                   >
                     <PlusCircle className="w-4 h-4" />
                     <span>Submit Project</span>
@@ -164,7 +164,7 @@ export function Navbar() {
                       <span className="text-xs font-bold text-white line-clamp-1">
                         {user.full_name}
                       </span>
-                      <span className="text-[10px] text-[#FFCC00] uppercase font-mono font-semibold">
+                      <span className="text-[10px] text-[var(--primary)] uppercase font-mono font-semibold">
                         {user.role}
                       </span>
                     </div>
@@ -174,14 +174,14 @@ export function Navbar() {
                   {/* Dropdown Menu */}
                   {isProfileDropdownOpen && (
                     <div
-                      className="absolute right-0 mt-2 w-60 rounded-2xl bg-[#0e0f13] shadow-2xl py-2 z-50 border border-zinc-800"
+                      className="absolute right-0 mt-2 w-60 rounded-2xl bg-[var(--card)] shadow-2xl py-2 z-50 border border-zinc-800"
                       onClick={() => setIsProfileDropdownOpen(false)}
                     >
                       <div className="px-4 py-3 border-b border-zinc-800">
                         <p className="text-sm font-bold text-white">{user.full_name}</p>
                         <p className="text-xs text-zinc-400 truncate">{user.email}</p>
                         <div className="mt-1.5 flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-yellow-400/10 text-[#FFCC00] border border-yellow-400/20 font-mono">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-yellow-400/10 text-[var(--primary)] border border-yellow-400/20 font-mono">
                             {user.role}
                           </span>
                           {user.email_verified ? (
@@ -205,7 +205,7 @@ export function Navbar() {
                             href="/admin"
                             className="flex items-center gap-2 px-4 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white"
                           >
-                            <Shield className="w-4 h-4 text-[#FFCC00]" />
+                            <Shield className="w-4 h-4 text-[var(--primary)]" />
                             <span>Admin Dashboard</span>
                           </Link>
                         )}
@@ -214,7 +214,7 @@ export function Navbar() {
                             href="/editor"
                             className="flex items-center gap-2 px-4 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white"
                           >
-                            <Scissors className="w-4 h-4 text-[#FFCC00]" />
+                            <Scissors className="w-4 h-4 text-[var(--primary)]" />
                             <span>Editor Workspace</span>
                           </Link>
                         )}
@@ -243,7 +243,7 @@ export function Navbar() {
                 </Link>
                 <Link
                   href="/signup"
-                  className="py-2 px-4 rounded-xl bg-[#FFCC00] hover:bg-[#E6B800] text-black font-bold text-xs tracking-wider uppercase transition shadow-lg shadow-yellow-500/10"
+                  className="py-2 px-4 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold text-xs tracking-wider uppercase transition shadow-lg shadow-yellow-500/10"
                 >
                   Register
                 </Link>
@@ -265,7 +265,7 @@ export function Navbar() {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-t border-zinc-800 bg-[#08090b] px-4 py-4 space-y-3 text-sm">
+        <div className="md:hidden border-t border-zinc-800 bg-[var(--surface)] px-4 py-4 space-y-3 text-sm">
           {user ? (
             <>
               {role === "client" && (
@@ -280,7 +280,7 @@ export function Navbar() {
                   <Link
                     href="/projects/new"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block py-2 text-[#FFCC00] font-bold"
+                    className="block py-2 text-[var(--primary)] font-bold"
                   >
                     Submit New Project
                   </Link>
@@ -290,7 +290,7 @@ export function Navbar() {
                 <Link
                   href="/editor"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="block py-2 text-[#FFCC00] font-bold"
+                  className="block py-2 text-[var(--primary)] font-bold"
                 >
                   Assigned Projects
                 </Link>
@@ -299,7 +299,7 @@ export function Navbar() {
                 <Link
                   href="/admin"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="block py-2 text-[#FFCC00] font-bold"
+                  className="block py-2 text-[var(--primary)] font-bold"
                 >
                   Admin Operations
                 </Link>
@@ -333,7 +333,7 @@ export function Navbar() {
               <Link
                 href="/signup"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="flex-1 text-center py-2.5 bg-[#FFCC00] text-black font-bold text-xs uppercase rounded-xl"
+                className="flex-1 text-center py-2.5 bg-[var(--primary)] text-black font-bold text-xs uppercase rounded-xl"
               >
                 Register
               </Link>

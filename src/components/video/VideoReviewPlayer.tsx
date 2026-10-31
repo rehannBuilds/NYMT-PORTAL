@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { memo, useCallback, useMemo, useRef, useState, useEffect } from "react";
 import {
   Project,
   ProjectVersion,
@@ -28,6 +28,77 @@ import {
 } from "lucide-react";
 import confetti from "canvas-confetti";
 
+const VideoTimeline = memo(function VideoTimeline({
+  videoRef,
+  versionId,
+  duration,
+  comments,
+}: {
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  versionId: string;
+  duration: number;
+  comments: FeedbackComment[];
+}) {
+  const [playhead, setPlayhead] = useState(0);
+  const [hoveredComment, setHoveredComment] = useState<FeedbackComment | null>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const syncPlayhead = () => setPlayhead(video.currentTime || 0);
+    video.addEventListener("timeupdate", syncPlayhead, { passive: true });
+    video.addEventListener("seeking", syncPlayhead, { passive: true });
+    syncPlayhead();
+    return () => {
+      video.removeEventListener("timeupdate", syncPlayhead);
+      video.removeEventListener("seeking", syncPlayhead);
+    };
+  }, [videoRef, versionId]);
+
+  const seek = (seconds: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = Math.max(0, Math.min(duration || seconds, seconds));
+    setPlayhead(video.currentTime);
+  };
+
+  return (
+    <div className="timeline-track relative flex w-full items-center">
+      {comments.map((comment) => {
+        const left = (comment.timestamp_seconds / (duration || 1)) * 100;
+        return (
+          <button
+            type="button"
+            key={comment.id}
+            onClick={(event) => { event.stopPropagation(); seek(comment.timestamp_seconds); }}
+            onMouseEnter={() => setHoveredComment(comment)}
+            onMouseLeave={() => setHoveredComment(null)}
+            aria-label={`Jump to comment at ${comment.timestamp_formatted}`}
+            className={`absolute top-1/2 z-20 h-2.5 w-2.5 -translate-y-1/2 rounded-full transition-transform hover:scale-150 ${comment.is_resolved ? "bg-emerald-400 ring-2 ring-emerald-500/40" : "bg-[var(--primary)] ring-2 ring-sky-400/50"}`}
+            style={{ left: `${Math.min(99, Math.max(1, left))}%` }}
+          />
+        );
+      })}
+      <input
+        type="range"
+        min={0}
+        max={duration || 100}
+        step={0.1}
+        value={Math.min(playhead, duration || playhead)}
+        onChange={(event) => seek(parseFloat(event.target.value))}
+        aria-label="Seek video"
+        className="relative z-10 h-2 w-full touch-pan-x cursor-pointer appearance-none rounded-lg bg-slate-700 accent-[var(--primary)]"
+      />
+      {hoveredComment && (
+        <div className="pointer-events-none absolute bottom-6 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 shadow-lg">
+          <span className="mr-1 font-semibold text-[var(--primary)]">{hoveredComment.timestamp_formatted}</span>
+          <span>{hoveredComment.comment.slice(0, 30)}...</span>
+        </div>
+      )}
+    </div>
+  );
+});
+
 interface VideoReviewPlayerProps {
   project: Project;
   currentVersion: ProjectVersion;
@@ -38,7 +109,8 @@ interface VideoReviewPlayerProps {
     commentText: string,
     clientRequestId: string
   ) => Promise<void>;
-  onToggleResolveComment: (commentId: string) => void;
+  onToggleResolveComment: (commentId: string) => Promise<void>;
+  pendingCommentIds?: Set<string>;
   onApproveVersion?: () => void;
   onRequestRevision?: () => void;
   currentUserRole: UserRole;
@@ -51,6 +123,7 @@ export function VideoReviewPlayer({
   onVersionSelect,
   onAddComment,
   onToggleResolveComment,
+  pendingCommentIds = new Set(),
   onApproveVersion,
   onRequestRevision,
   currentUserRole,
@@ -58,6 +131,7 @@ export function VideoReviewPlayer({
 }: VideoReviewPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const currentTimeRef = useRef(0);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -68,7 +142,6 @@ export function VideoReviewPlayer({
   const [commentText, setCommentText] = useState("");
   const [commentTimestamp, setCommentTimestamp] = useState<number | null>(null);
   const [activeFilter, setActiveFilter] = useState<"all" | "unresolved" | "resolved">("all");
-  const [hoveredComment, setHoveredComment] = useState<FeedbackComment | null>(null);
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
   const [commentRequestId, setCommentRequestId] = useState<string | null>(null);
@@ -80,6 +153,7 @@ export function VideoReviewPlayer({
     video.pause();
     video.currentTime = 0;
     setIsPlaying(false);
+    currentTimeRef.current = 0;
     setCurrentTime(0);
     setDuration(currentVersion.duration_seconds || 60);
     setCommentTimestamp(null);
@@ -87,15 +161,16 @@ export function VideoReviewPlayer({
   }, [currentVersion.id, currentVersion.video_url, currentVersion.duration_seconds]);
 
   // Filter comments for current version
-  const versionComments = (project.comments || []).filter(
-    (c) => c.version_id === currentVersion.id
+  const versionComments = useMemo(
+    () => (project.comments || []).filter((comment) => comment.version_id === currentVersion.id),
+    [project.comments, currentVersion.id]
   );
 
-  const filteredComments = versionComments.filter((c) => {
-    if (activeFilter === "unresolved") return !c.is_resolved;
-    if (activeFilter === "resolved") return c.is_resolved;
+  const filteredComments = useMemo(() => versionComments.filter((comment) => {
+    if (activeFilter === "unresolved") return !comment.is_resolved;
+    if (activeFilter === "resolved") return comment.is_resolved;
     return true;
-  });
+  }), [versionComments, activeFilter]);
 
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
@@ -105,11 +180,13 @@ export function VideoReviewPlayer({
 
   const handleTimeUpdate = () => {
     if (videoRef.current) {
-      setCurrentTime(videoRef.current.currentTime);
+      const time = videoRef.current.currentTime;
+      currentTimeRef.current = time;
+      setCurrentTime((previous) => Math.floor(previous) === Math.floor(time) ? previous : time);
     }
   };
 
-  const togglePlay = async () => {
+  const togglePlay = useCallback(async () => {
     if (!videoRef.current) return;
     if (isPlaying) {
       videoRef.current.pause();
@@ -121,24 +198,20 @@ export function VideoReviewPlayer({
         setIsPlaying(false);
       }
     }
-  };
+  }, [isPlaying]);
 
-  const seekTo = (seconds: number) => {
+  const seekTo = useCallback((seconds: number) => {
     if (!videoRef.current) return;
     videoRef.current.currentTime = seconds;
+    currentTimeRef.current = seconds;
     setCurrentTime(seconds);
-  };
+  }, []);
 
-  const jumpRelative = (delta: number) => {
+  const jumpRelative = useCallback((delta: number) => {
     if (!videoRef.current) return;
     const target = Math.max(0, Math.min(duration, videoRef.current.currentTime + delta));
     seekTo(target);
-  };
-
-  const handleSeekChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = parseFloat(e.target.value);
-    seekTo(val);
-  };
+  }, [duration, seekTo]);
 
   const handleSpeedChange = (speed: number) => {
     setPlaybackRate(speed);
@@ -163,7 +236,7 @@ export function VideoReviewPlayer({
   };
 
   const handleCaptureTimestamp = () => {
-    const time = Math.floor(currentTime);
+    const time = Math.floor(currentTimeRef.current);
     setCommentTimestamp(time);
     if (videoRef.current && isPlaying) {
       videoRef.current.pause();
@@ -175,7 +248,7 @@ export function VideoReviewPlayer({
     e.preventDefault();
     if (!commentText.trim() || isSubmittingComment) return;
 
-    const targetSec = commentTimestamp !== null ? commentTimestamp : Math.floor(currentTime);
+    const targetSec = commentTimestamp !== null ? commentTimestamp : Math.floor(currentTimeRef.current);
     const code = formatSecondsToTimecode(targetSec);
     setIsSubmittingComment(true);
     setCommentError(null);
@@ -220,7 +293,7 @@ export function VideoReviewPlayer({
       } else if (e.code === "ArrowLeft") {
         e.preventDefault();
         jumpRelative(-5);
-      } else if (e.code === "ArrowRight") {
+    } else if (e.code === "ArrowRight") {
         e.preventDefault();
         jumpRelative(5);
       }
@@ -228,16 +301,16 @@ export function VideoReviewPlayer({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isPlaying, duration]);
+  }, [togglePlay, jumpRelative]);
 
   const isVertical = project.aspect_ratio === "9:16";
 
   return (
     <div className="space-y-5">
       {/* Top Header: Draft Version Selector & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#12151f] p-3.5 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-raised)] p-3.5 rounded-xl border border-slate-800">
         <div className="flex items-center gap-2.5">
-          <Film className="w-4 h-4 text-[#FFCC00]" />
+          <Film className="w-4 h-4 text-[var(--primary)]" />
           <span className="text-xs font-semibold text-slate-300">Draft Versions:</span>
           <div className="flex items-center gap-1.5 overflow-x-auto">
             {project.versions.map((ver) => (
@@ -246,8 +319,8 @@ export function VideoReviewPlayer({
                 onClick={() => onVersionSelect(ver)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
                   currentVersion.id === ver.id
-                    ? "bg-[#FFCC00] text-black font-bold shadow-sm"
-                    : "bg-[#0d0f17] text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800"
+                    ? "bg-[var(--primary)] text-black font-bold shadow-sm"
+                    : "bg-[var(--surface-raised)] text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800"
                 }`}
               >
                 <span>{ver.version_title}</span>
@@ -296,7 +369,7 @@ export function VideoReviewPlayer({
               download
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3.5 py-1.5 rounded-lg bg-[#FFCC00] hover:bg-[#E6B800] text-black text-xs font-bold flex items-center gap-1.5 transition"
+              className="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black text-xs font-bold flex items-center gap-1.5 transition"
             >
               <Download className="w-4 h-4" />
               <span>Download Deliverable</span>
@@ -337,7 +410,7 @@ export function VideoReviewPlayer({
             {!isPlaying && (
               <button
                 onClick={togglePlay}
-                className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-[#FFCC00] text-black flex items-center justify-center shadow-lg hover:scale-105 transition pointer-events-auto"
+                className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-[var(--primary)] text-black flex items-center justify-center shadow-lg hover:scale-105 transition pointer-events-auto"
               >
                 <Play className="w-6 h-6 ml-0.5 fill-black" />
               </button>
@@ -346,71 +419,34 @@ export function VideoReviewPlayer({
             {/* Player Controls Bar */}
             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3.5 space-y-2">
               {/* Scrubber with comment pins */}
-              <div className="relative flex items-center w-full">
-                {versionComments.map((c) => {
-                  const leftPercent = (c.timestamp_seconds / (duration || 1)) * 100;
-                  return (
-                    <button
-                      type="button"
-                      key={c.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        seekTo(c.timestamp_seconds);
-                      }}
-                      onMouseEnter={() => setHoveredComment(c)}
-                      onMouseLeave={() => setHoveredComment(null)}
-                      aria-label={`Jump to comment at ${c.timestamp_formatted}`}
-                      className={`absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full z-20 cursor-pointer transition-transform hover:scale-150 ${
-                        c.is_resolved
-                          ? "bg-emerald-400 ring-2 ring-emerald-500/40"
-                          : "bg-[#FFCC00] ring-2 ring-yellow-400/50"
-                      }`}
-                      style={{ left: `${Math.min(99, Math.max(1, leftPercent))}%` }}
-                    />
-                  );
-                })}
-
-                <input
-                  type="range"
-                  min={0}
-                  max={duration || 100}
-                  step={0.1}
-                  value={currentTime}
-                  onChange={handleSeekChange}
-                  aria-label="Seek video"
-                  className="w-full h-2 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-[#FFCC00] relative z-10 touch-pan-x"
-                />
-
-                {hoveredComment && (
-                  <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs py-1 px-2.5 rounded-md shadow-lg z-30 pointer-events-none whitespace-nowrap">
-                    <span className="font-semibold text-[#FFCC00] mr-1">
-                      {hoveredComment.timestamp_formatted}
-                    </span>
-                    <span>{hoveredComment.comment.slice(0, 30)}...</span>
-                  </div>
-                )}
-              </div>
+              <VideoTimeline
+                key={currentVersion.id}
+                videoRef={videoRef}
+                versionId={currentVersion.id}
+                duration={duration}
+                comments={versionComments}
+              />
 
               {/* Control Buttons */}
               <div className="flex items-center justify-between text-xs text-white">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={togglePlay}
-                    className="p-1 hover:text-[#FFCC00] transition"
+                    className="p-1 hover:text-[var(--primary)] transition"
                   >
                     {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   </button>
 
                   <button
                     onClick={() => jumpRelative(-5)}
-                    className="p-1 hover:text-[#FFCC00] transition"
+                    className="p-1 hover:text-[var(--primary)] transition"
                     title="Jump back 5s"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => jumpRelative(5)}
-                    className="p-1 hover:text-[#FFCC00] transition"
+                    className="p-1 hover:text-[var(--primary)] transition"
                     title="Jump forward 5s"
                   >
                     <RotateCw className="w-3.5 h-3.5" />
@@ -419,7 +455,7 @@ export function VideoReviewPlayer({
                   <div className="flex items-center gap-1.5 ml-1">
                     <button
                       onClick={toggleMute}
-                      className="p-1 hover:text-[#FFCC00] transition"
+                      className="p-1 hover:text-[var(--primary)] transition"
                     >
                       {isMuted ? (
                         <VolumeX className="w-4 h-4 text-rose-400" />
@@ -442,7 +478,7 @@ export function VideoReviewPlayer({
                         }
                         setIsMuted(false);
                       }}
-                      className="w-14 h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-[#FFCC00] hidden sm:block"
+                      className="w-14 h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-[var(--primary)] hidden sm:block"
                     />
                   </div>
 
@@ -459,7 +495,7 @@ export function VideoReviewPlayer({
                         onClick={() => handleSpeedChange(s)}
                         className={`text-[10px] px-1 rounded ${
                           playbackRate === s
-                            ? "text-[#FFCC00] font-bold"
+                            ? "text-[var(--primary)] font-bold"
                             : "text-zinc-400 hover:text-white"
                         }`}
                       >
@@ -470,7 +506,7 @@ export function VideoReviewPlayer({
 
                   <button
                     onClick={toggleFullscreen}
-                    className="p-1 hover:text-[#FFCC00] transition"
+                    className="p-1 hover:text-[var(--primary)] transition"
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
                   </button>
@@ -480,16 +516,16 @@ export function VideoReviewPlayer({
           </div>
 
           {/* Quick Capture Timestamp Bar */}
-          <div className="flex items-center justify-between p-3 bg-[#0e0f13] border border-zinc-800 rounded-xl text-xs">
+          <div className="flex items-center justify-between p-3 bg-[var(--card)] border border-zinc-800 rounded-xl text-xs">
             <div className="flex items-center gap-2">
               <span className="text-zinc-400">Playhead:</span>
-              <span className="font-mono font-bold text-[#FFCC00] bg-yellow-400/10 px-2 py-0.5 rounded border border-yellow-400/25">
+              <span className="font-mono font-bold text-[var(--primary)] bg-yellow-400/10 px-2 py-0.5 rounded border border-yellow-400/25">
                 {formatSecondsToTimecode(currentTime)}
               </span>
             </div>
             <button
               onClick={handleCaptureTimestamp}
-              className="bg-[#FFCC00] hover:bg-[#E6B800] text-black font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition text-xs"
+              className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition text-xs"
             >
               <MessageSquarePlus className="w-3.5 h-3.5" />
               <span>Add Comment at {formatSecondsToTimecode(currentTime)}</span>
@@ -498,12 +534,12 @@ export function VideoReviewPlayer({
         </div>
 
         {/* Right Column: Timestamp Comments & Actionable Checklist */}
-            <div className="bg-[#0e0f13] border border-zinc-800 rounded-xl p-4 flex flex-col min-h-[420px] h-[min(70vh,620px)]">
+            <div className="bg-[var(--card)] border border-zinc-800 rounded-xl p-4 flex flex-col min-h-[420px] h-[min(70vh,620px)]">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5 mb-2.5">
             <div>
               <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                 <span>Timestamped Revisions</span>
-                <span className="text-[10px] bg-yellow-400/10 text-[#FFCC00] px-1.5 py-0.2 rounded-full font-mono font-bold">
+                <span className="text-[10px] bg-yellow-400/10 text-[var(--primary)] px-1.5 py-0.2 rounded-full font-mono font-bold">
                   {versionComments.length}
                 </span>
               </h3>
@@ -513,7 +549,7 @@ export function VideoReviewPlayer({
             </div>
 
             {/* Filter buttons */}
-            <div className="flex items-center gap-1 text-[10px] bg-[#0d0f17] p-0.5 rounded-lg border border-slate-800">
+            <div className="flex items-center gap-1 text-[10px] bg-[var(--surface-raised)] p-0.5 rounded-lg border border-slate-800">
               <button
                 onClick={() => setActiveFilter("all")}
                 className={`px-2 py-0.5 rounded ${
@@ -545,7 +581,7 @@ export function VideoReviewPlayer({
           <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1 text-xs">
             {filteredComments.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-4 text-zinc-500">
-                <Clock className="w-6 h-6 mb-2 opacity-40 text-[#FFCC00]" />
+                <Clock className="w-6 h-6 mb-2 opacity-40 text-[var(--primary)]" />
                 <p className="font-medium text-zinc-400 text-xs">No comments for this draft</p>
                 <p className="text-[10px] text-zinc-500 mt-0.5">
                   Pause the video at any frame to leave a timestamped note.
@@ -557,15 +593,15 @@ export function VideoReviewPlayer({
                   key={c.id}
                   className={`p-2.5 rounded-lg border transition ${
                     c.is_resolved
-                      ? "bg-[#07080a]/60 border-zinc-800/60 opacity-60"
-                      : "bg-[#07080a] border-zinc-800 hover:border-zinc-700"
+                      ? "bg-[var(--surface)]/60 border-zinc-800/60 opacity-60"
+                      : "bg-[var(--surface)] border-zinc-800 hover:border-zinc-700"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <button
                         onClick={() => seekTo(c.timestamp_seconds)}
-                        className="font-mono text-[11px] font-bold text-[#FFCC00] hover:text-yellow-300 bg-yellow-400/10 px-1.5 py-0.2 rounded border border-yellow-400/25 transition flex items-center gap-0.5"
+                        className="font-mono text-[11px] font-bold text-[var(--primary)] hover:text-yellow-300 bg-yellow-400/10 px-1.5 py-0.2 rounded border border-yellow-400/25 transition flex items-center gap-0.5"
                       >
                         <Play className="w-2 h-2 fill-current" />
                         <span>{c.timestamp_formatted}</span>
@@ -585,8 +621,10 @@ export function VideoReviewPlayer({
                     </div>
 
                     {/* Toggle resolve button */}
-                    <button
-                      onClick={() => onToggleResolveComment(c.id)}
+                    {currentUserRole !== "client" && <button
+                      disabled={pendingCommentIds.has(c.id)}
+                      aria-busy={pendingCommentIds.has(c.id)}
+                      onClick={() => { void onToggleResolveComment(c.id); }}
                       className={`p-1 rounded transition ${
                         c.is_resolved
                           ? "text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
@@ -594,8 +632,8 @@ export function VideoReviewPlayer({
                       }`}
                       title={c.is_resolved ? "Mark Open" : "Mark Resolved"}
                     >
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
+                      {pendingCommentIds.has(c.id) ? <Clock className="h-3.5 w-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    </button>}
                   </div>
 
                   <p
@@ -625,7 +663,7 @@ export function VideoReviewPlayer({
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-zinc-400">
                 Timestamp:{" "}
-                <strong className="text-[#FFCC00] font-mono">
+                <strong className="text-[var(--primary)] font-mono">
                   {formatSecondsToTimecode(
                     commentTimestamp !== null ? commentTimestamp : currentTime
                   )}
@@ -654,13 +692,13 @@ export function VideoReviewPlayer({
                     if (commentText.trim() && !isSubmittingComment) event.currentTarget.form?.requestSubmit();
                   }
                 }}
-                className="flex-1 resize-none bg-[#07080a] border border-zinc-700/80 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] focus:ring-1 focus:ring-[#FFCC00]/30"
+                className="flex-1 resize-none bg-[var(--surface)] border border-zinc-700/80 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/30"
               />
               <button
                 type="submit"
                 disabled={!commentText.trim() || isSubmittingComment}
                 aria-label="Send comment"
-                className="bg-[#FFCC00] hover:bg-[#E6B800] disabled:opacity-40 text-black font-bold p-3 rounded-xl transition self-end"
+                className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-40 text-black font-bold p-3 rounded-xl transition self-end"
               >
                 {isSubmittingComment ? <Clock className="w-4 h-4 animate-pulse" /> : <Send className="w-3.5 h-3.5 text-black" />}
               </button>

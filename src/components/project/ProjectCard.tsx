@@ -31,7 +31,7 @@ export function ProjectCard({ project, userRole }: ProjectCardProps) {
   const profit = (project.price || 0) - (project.editor_cost || 0);
 
   return (
-    <div className="bg-[#0e0f13] border border-zinc-800 hover:border-zinc-700 rounded-2xl overflow-hidden shadow-2xl transition duration-200 flex flex-col group">
+    <div className="bg-[var(--card)] border border-zinc-800 hover:border-zinc-700 rounded-2xl overflow-hidden shadow-2xl transition duration-200 flex flex-col group">
       {/* Thumbnail Header */}
       <div className="relative h-44 bg-zinc-950 overflow-hidden">
         <img
@@ -39,19 +39,19 @@ export function ProjectCard({ project, userRole }: ProjectCardProps) {
           alt={project.title}
           className="w-full h-full object-cover group-hover:scale-105 transition duration-500 opacity-75"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0f13] via-black/30 to-black/60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--card)] via-black/30 to-black/60" />
 
         {/* Top Badges */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
           <StatusBadge status={project.status} size="sm" />
-          <span className="bg-black/80 backdrop-blur-sm text-[10px] text-zinc-300 font-mono px-2.5 py-1 rounded-md border border-white/10 uppercase">
+          <span className="bg-black/80  text-[10px] text-zinc-300 font-mono px-2.5 py-1 rounded-md border border-white/10 uppercase">
             {project.aspect_ratio} • {project.video_type.replace(/_/g, " ")}
           </span>
         </div>
 
         {/* Status Alerts */}
         {project.status === "ready_for_review" && (
-          <div className="absolute bottom-3 left-3 right-3 bg-[#FFCC00] text-black text-xs font-bold px-3 py-1.5 rounded-xl flex items-center justify-between shadow-lg">
+          <div className="absolute bottom-3 left-3 right-3 bg-[var(--primary)] text-black text-xs font-bold px-3 py-1.5 rounded-xl flex items-center justify-between shadow-lg">
             <span className="flex items-center gap-1.5">
               <Eye className="w-4 h-4 text-black" />
               <span>Draft Ready for Review</span>
@@ -78,7 +78,7 @@ export function ProjectCard({ project, userRole }: ProjectCardProps) {
       {/* Body */}
       <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
         <div>
-          <h3 className="font-extrabold text-white text-base line-clamp-1 group-hover:text-[#FFCC00] transition duration-150">
+          <h3 className="font-extrabold text-white text-base line-clamp-1 group-hover:text-[var(--primary)] transition duration-150">
             {project.title}
           </h3>
           <p className="text-zinc-400 text-xs line-clamp-2 mt-1.5 leading-relaxed">
@@ -98,7 +98,7 @@ export function ProjectCard({ project, userRole }: ProjectCardProps) {
 
         {/* Admin Financials (Admin Only) */}
         {userRole === "admin" && (
-          <div className="bg-[#121318] p-2.5 rounded-xl border border-zinc-800 text-xs flex items-center justify-between">
+          <div className="bg-[var(--input)] p-2.5 rounded-xl border border-zinc-800 text-xs flex items-center justify-between">
             <span className="text-zinc-400">
               Price: <strong className="text-white">{project.price ? formatCurrency(project.price) : "Quote Pending"}</strong>
             </span>
@@ -118,7 +118,7 @@ export function ProjectCard({ project, userRole }: ProjectCardProps) {
 
           <Link
             href={linkHref}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-[#FFCC00] text-zinc-300 hover:text-black text-xs font-bold transition border border-zinc-800 hover:border-[#FFCC00]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-[var(--primary)] text-zinc-300 hover:text-black text-xs font-bold transition border border-zinc-800 hover:border-[var(--primary)]"
           >
             <span>{project.status === "ready_for_review" ? "Review Draft" : "Workspace"}</span>
             <ArrowRight className="w-3.5 h-3.5" />

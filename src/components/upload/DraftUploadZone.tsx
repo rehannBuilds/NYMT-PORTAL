@@ -171,15 +171,15 @@ export function DraftUploadZone({
   };
 
   return (
-    <div className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-6 sm:p-8 space-y-6">
+    <div className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-6 sm:p-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800/80 pb-4">
         <div>
-          <span className="text-[11px] font-bold tracking-widest text-[#FFCC00] uppercase">
+          <span className="text-[11px] font-bold tracking-widest text-[var(--primary)] uppercase">
             Video Post-Production
           </span>
           <h3 className="text-xl font-bold text-white tracking-tight flex items-center gap-2 mt-0.5">
-            <Film className="w-5 h-5 text-[#FFCC00]" />
+            <Film className="w-5 h-5 text-[var(--primary)]" />
             <span>Upload New Draft Cut</span>
           </h3>
         </div>
@@ -209,14 +209,14 @@ export function DraftUploadZone({
           onClick={handleBrowseClick}
           className={`border-2 border-dashed rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition duration-200 flex flex-col items-center justify-center space-y-4 ${
             isDragging
-              ? "border-[#FFCC00] bg-yellow-400/5 scale-[0.99]"
-              : "border-zinc-700/80 hover:border-zinc-500 bg-[#07080a]"
+              ? "border-[var(--primary)] bg-yellow-400/5 scale-[0.99]"
+              : "border-zinc-700/80 hover:border-zinc-500 bg-[var(--surface)]"
           }`}
         >
           <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center shadow-inner">
             <Upload
               className={`w-8 h-8 transition ${
-                isDragging ? "text-[#FFCC00] scale-110" : "text-zinc-400"
+                isDragging ? "text-[var(--primary)] scale-110" : "text-zinc-400"
               }`}
             />
           </div>
@@ -236,18 +236,18 @@ export function DraftUploadZone({
               e.stopPropagation();
               handleBrowseClick();
             }}
-            className="py-2.5 px-6 rounded-xl border-2 border-[#FFCC00] text-[#FFCC00] hover:bg-[#FFCC00] hover:text-black font-bold text-xs tracking-wider uppercase transition"
+            className="py-2.5 px-6 rounded-xl border-2 border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-black font-bold text-xs tracking-wider uppercase transition"
           >
             Browse files
           </button>
         </div>
       ) : (
         /* Selected file details & form */
-        <div className="space-y-5 bg-[#07080a] border border-zinc-800 rounded-2xl p-5 sm:p-6">
+        <div className="space-y-5 bg-[var(--surface)] border border-zinc-800 rounded-2xl p-5 sm:p-6">
           <div className="flex items-center justify-between gap-4 border-b border-zinc-800 pb-4">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-yellow-400/10 border border-yellow-400/30 flex items-center justify-center shrink-0">
-                <FileVideo className="w-5 h-5 text-[#FFCC00]" />
+                <FileVideo className="w-5 h-5 text-[var(--primary)]" />
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-bold text-white truncate">
@@ -287,7 +287,7 @@ export function DraftUploadZone({
                 onChange={(e) => setDraftTitle(e.target.value)}
                 placeholder={`Draft ${nextVersionNumber} — Revision Cut`}
                 disabled={uploadState === "uploading"}
-                className="w-full bg-[#121318] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFCC00]"
+                className="w-full bg-[var(--input)] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
 
@@ -301,7 +301,7 @@ export function DraftUploadZone({
                 onChange={(e) => setChangelog(e.target.value)}
                 placeholder="e.g. Cut intro by 3 seconds, tightened b-roll pacing"
                 disabled={uploadState === "uploading"}
-                className="w-full bg-[#121318] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFCC00]"
+                className="w-full bg-[var(--input)] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
           </div>
@@ -314,7 +314,7 @@ export function DraftUploadZone({
               checked={isClientReady}
               onChange={(e) => setIsClientReady(e.target.checked)}
               disabled={uploadState === "uploading"}
-              className="w-4 h-4 rounded accent-[#FFCC00] cursor-pointer"
+              className="w-4 h-4 rounded accent-[var(--primary)] cursor-pointer"
             />
             <label
               htmlFor="clientReadyCheck"
@@ -331,7 +331,7 @@ export function DraftUploadZone({
                 <span className="text-zinc-300 font-medium" aria-live="polite">
                   {isSavingDraft ? "Saving draft details..." : progress >= 100 ? "Finalizing upload..." : "Uploading video file..."}
                 </span>
-                <span className="text-[#FFCC00] font-bold">{progress}%</span>
+                <span className="text-[var(--primary)] font-bold">{progress}%</span>
               </div>
               <div
                 className="w-full bg-zinc-800 rounded-full h-2.5 overflow-hidden"
@@ -342,7 +342,7 @@ export function DraftUploadZone({
                 aria-valuenow={progress}
               >
                 <div
-                  className="bg-[#FFCC00] h-full transition-all duration-150"
+                  className="bg-[var(--primary)] h-full transition-all duration-150"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -352,7 +352,7 @@ export function DraftUploadZone({
           {/* Success Feedback */}
           {uploadState === "success" && (
             <div className="p-3.5 rounded-xl bg-yellow-400/10 border border-yellow-400/30 text-xs text-yellow-300 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#FFCC00] shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0" />
               <span>
                 Draft uploaded and persisted successfully! Updating project workspace...
               </span>
@@ -373,7 +373,7 @@ export function DraftUploadZone({
               <button
                 type="button"
                 onClick={handleStartUpload}
-                className="py-2.5 px-6 rounded-xl bg-[#FFCC00] hover:bg-[#E6B800] text-black font-bold text-xs tracking-wider uppercase transition flex items-center gap-2"
+                className="py-2.5 px-6 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold text-xs tracking-wider uppercase transition flex items-center gap-2"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Retry Upload</span>
@@ -382,7 +382,7 @@ export function DraftUploadZone({
               <button
                 type="button"
                 onClick={handleStartUpload}
-                className="py-3 px-7 rounded-xl bg-[#FFCC00] hover:bg-[#E6B800] text-black font-bold text-xs tracking-wider uppercase transition shadow-lg shadow-yellow-500/10 flex items-center gap-2"
+                className="py-3 px-7 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold text-xs tracking-wider uppercase transition shadow-lg shadow-yellow-500/10 flex items-center gap-2"
               >
                 <Upload className="w-4 h-4" />
                 <span>Upload Draft Cut</span>

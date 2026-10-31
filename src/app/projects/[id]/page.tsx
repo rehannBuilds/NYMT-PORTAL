@@ -75,7 +75,7 @@ function ProjectWorkspaceContent() {
   if (isLoading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center text-zinc-400 text-sm gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-[#FFCC00]" />
+        <Loader2 className="w-5 h-5 animate-spin text-[var(--primary)]" />
         <span>Loading project review suite...</span>
       </div>
     );
@@ -85,7 +85,7 @@ function ProjectWorkspaceContent() {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center">
         <div className="w-14 h-14 bg-zinc-900 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-zinc-800">
-          <Film className="w-7 h-7 text-[#FFCC00]" />
+          <Film className="w-7 h-7 text-[var(--primary)]" />
         </div>
         <h2 className="text-xl font-bold text-white">Project Not Found</h2>
         <p className="text-zinc-400 text-sm mt-1 max-w-sm mx-auto">
@@ -93,7 +93,7 @@ function ProjectWorkspaceContent() {
         </p>
         <Link
           href="/dashboard"
-          className="mt-6 inline-flex items-center gap-2 bg-[#FFCC00] hover:bg-[#E6B800] text-black text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl transition"
+          className="mt-6 inline-flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl transition"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Back to Dashboard</span>
@@ -219,13 +219,13 @@ function ProjectWorkspaceContent() {
         <div className="flex items-center gap-4">
           <Link
             href="/dashboard"
-            className="p-2.5 rounded-xl bg-[#0e0f13] border border-zinc-800 text-zinc-400 hover:text-white transition"
+            className="p-2.5 rounded-xl bg-[var(--card)] border border-zinc-800 text-zinc-400 hover:text-white transition"
           >
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="text-xs font-bold text-[#FFCC00] tracking-wider uppercase">
+              <span className="text-xs font-bold text-[var(--primary)] tracking-wider uppercase">
                 {project.video_type.replace(/_/g, " ")} • {project.aspect_ratio}
               </span>
               <StatusBadge status={project.status} size="sm" />
@@ -239,9 +239,9 @@ function ProjectWorkspaceContent() {
         <div className="flex items-center gap-2">
           <button
             onClick={handleShareLink}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0e0f13] hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-bold transition"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--card)] hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-bold transition"
           >
-            <Share2 className="w-4 h-4 text-[#FFCC00]" />
+            <Share2 className="w-4 h-4 text-[var(--primary)]" />
             <span>{isCopied ? "Link Copied" : "Share Review Room"}</span>
           </button>
         </div>
@@ -256,7 +256,7 @@ function ProjectWorkspaceContent() {
           onClick={() => setActiveTab("review")}
           className={`flex items-center gap-2 px-4 py-3 rounded-t-xl transition border-b-2 ${
             activeTab === "review"
-              ? "border-[#FFCC00] text-[#FFCC00] bg-zinc-900/60"
+              ? "border-[var(--primary)] text-[var(--primary)] bg-zinc-900/60"
               : "border-transparent text-zinc-400 hover:text-white"
           }`}
         >
@@ -268,7 +268,7 @@ function ProjectWorkspaceContent() {
           onClick={() => setActiveTab("updates")}
           className={`flex items-center gap-2 px-4 py-3 rounded-t-xl transition border-b-2 ${
             activeTab === "updates"
-              ? "border-[#FFCC00] text-[#FFCC00] bg-zinc-900/60"
+              ? "border-[var(--primary)] text-[var(--primary)] bg-zinc-900/60"
               : "border-transparent text-zinc-400 hover:text-white"
           }`}
         >
@@ -280,7 +280,7 @@ function ProjectWorkspaceContent() {
           onClick={() => setActiveTab("deliverables")}
           className={`flex items-center gap-2 px-4 py-3 rounded-t-xl transition border-b-2 ${
             activeTab === "deliverables"
-              ? "border-[#FFCC00] text-[#FFCC00] bg-zinc-900/60"
+              ? "border-[var(--primary)] text-[var(--primary)] bg-zinc-900/60"
               : "border-transparent text-zinc-400 hover:text-white"
           }`}
         >
@@ -292,7 +292,7 @@ function ProjectWorkspaceContent() {
           onClick={() => setActiveTab("assets")}
           className={`flex items-center gap-2 px-4 py-3 rounded-t-xl transition border-b-2 ${
             activeTab === "assets"
-              ? "border-[#FFCC00] text-[#FFCC00] bg-zinc-900/60"
+              ? "border-[var(--primary)] text-[var(--primary)] bg-zinc-900/60"
               : "border-transparent text-zinc-400 hover:text-white"
           }`}
         >
@@ -304,7 +304,7 @@ function ProjectWorkspaceContent() {
           onClick={() => setActiveTab("brief")}
           className={`flex items-center gap-2 px-4 py-3 rounded-t-xl transition border-b-2 ${
             activeTab === "brief"
-              ? "border-[#FFCC00] text-[#FFCC00] bg-zinc-900/60"
+              ? "border-[var(--primary)] text-[var(--primary)] bg-zinc-900/60"
               : "border-transparent text-zinc-400 hover:text-white"
           }`}
         >
@@ -317,8 +317,8 @@ function ProjectWorkspaceContent() {
       {activeTab === "review" && (
         <div>
           {clientReadyVersions.length === 0 ? (
-            <div className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-12 text-center max-w-lg mx-auto space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-yellow-400/10 border border-yellow-400/20 flex items-center justify-center mx-auto text-[#FFCC00]">
+            <div className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-12 text-center max-w-lg mx-auto space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-yellow-400/10 border border-yellow-400/20 flex items-center justify-center mx-auto text-[var(--primary)]">
                 <Clock className="w-7 h-7 animate-pulse" />
               </div>
               <h3 className="text-lg font-bold text-white">First Draft in Production</h3>
@@ -345,10 +345,10 @@ function ProjectWorkspaceContent() {
 
       {/* TAB 2: PROJECT UPDATES (Progress Notifications from Editor/Admin) */}
       {activeTab === "updates" && (
-        <div className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-7 space-y-6">
+        <div className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-7 space-y-6">
           <div className="border-b border-zinc-800 pb-4">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Bell className="w-5 h-5 text-[#FFCC00]" />
+              <Bell className="w-5 h-5 text-[var(--primary)]" />
               <span>Project Updates & Production Progress</span>
             </h3>
             <p className="text-zinc-400 text-xs mt-1">
@@ -363,14 +363,14 @@ function ProjectWorkspaceContent() {
               [...updates].reverse().map((upd) => (
                 <div
                   key={upd.id}
-                  className="p-5 rounded-xl bg-[#121318] border border-zinc-800 space-y-2 text-sm"
+                  className="p-5 rounded-xl bg-[var(--input)] border border-zinc-800 space-y-2 text-sm"
                 >
                   <div className="flex items-center justify-between text-zinc-400">
                     <span className="font-bold text-white text-sm">{upd.title}</span>
                     <span className="text-xs">{formatDate(upd.created_at)}</span>
                   </div>
                   <p className="text-zinc-300 leading-relaxed text-sm">{upd.message}</p>
-                  <div className="text-xs text-[#FFCC00] font-mono font-semibold pt-1">
+                  <div className="text-xs text-[var(--primary)] font-mono font-semibold pt-1">
                     Posted by {upd.author_name} ({upd.author_role.toUpperCase()})
                   </div>
                 </div>
@@ -382,10 +382,10 @@ function ProjectWorkspaceContent() {
 
       {/* TAB 3: MASTER DELIVERABLES */}
       {activeTab === "deliverables" && (
-        <div className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-7 space-y-6">
+        <div className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-7 space-y-6">
           <div className="border-b border-zinc-800 pb-4">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Download className="w-5 h-5 text-[#FFCC00]" />
+              <Download className="w-5 h-5 text-[var(--primary)]" />
               <span>Final Master Deliverables</span>
             </h3>
             <p className="text-zinc-400 text-xs mt-1">
@@ -395,7 +395,7 @@ function ProjectWorkspaceContent() {
 
           {deliverables.length === 0 ? (
             <div className="border border-dashed border-zinc-800 rounded-2xl p-10 text-center text-zinc-500 text-sm">
-              <Clock className="w-8 h-8 text-[#FFCC00] mx-auto mb-2 opacity-60" />
+              <Clock className="w-8 h-8 text-[var(--primary)] mx-auto mb-2 opacity-60" />
               <p className="text-zinc-200 font-bold">Final Deliverables Pending</p>
               <p className="text-zinc-500 text-xs mt-1">
                 Once the final draft is approved, master video renders and SRT files will appear here for download.
@@ -406,10 +406,10 @@ function ProjectWorkspaceContent() {
               {deliverables.map((item) => (
                 <div
                   key={item.id}
-                  className="p-4 rounded-xl bg-[#121318] border border-zinc-800 flex items-center justify-between gap-4 text-sm"
+                  className="p-4 rounded-xl bg-[var(--input)] border border-zinc-800 flex items-center justify-between gap-4 text-sm"
                 >
                   <div className="flex items-center gap-3 truncate">
-                    <Film className="w-5 h-5 text-[#FFCC00] shrink-0" />
+                    <Film className="w-5 h-5 text-[var(--primary)] shrink-0" />
                     <div className="truncate">
                       <p className="font-bold text-white truncate">{item.file_name}</p>
                       <p className="text-xs text-zinc-500">
@@ -423,7 +423,7 @@ function ProjectWorkspaceContent() {
                     download
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-xl bg-[#FFCC00] hover:bg-[#E6B800] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5 transition"
+                    className="px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5 transition"
                   >
                     <Download className="w-4 h-4" />
                     <span>Download</span>
@@ -437,11 +437,11 @@ function ProjectWorkspaceContent() {
 
       {/* TAB 4: SOURCE ASSETS */}
       {activeTab === "assets" && (
-        <div className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-7 space-y-6">
+        <div className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-7 space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Paperclip className="w-5 h-5 text-[#FFCC00]" />
+                <Paperclip className="w-5 h-5 text-[var(--primary)]" />
                 <span>Submitted Project Assets</span>
               </h3>
               <p className="text-zinc-400 text-xs mt-1">
@@ -451,7 +451,7 @@ function ProjectWorkspaceContent() {
 
             <button
               onClick={() => setIsUploadModalOpen(true)}
-              className="bg-[#FFCC00] hover:bg-[#E6B800] text-black text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
+              className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
             >
               <Upload className="w-4 h-4" />
               <span>Attach File</span>
@@ -462,10 +462,10 @@ function ProjectWorkspaceContent() {
             {sourceAssets.map((asset) => (
               <div
                 key={asset.id}
-                className="p-4 rounded-xl bg-[#121318] border border-zinc-800 flex items-center justify-between gap-4 text-sm"
+                className="p-4 rounded-xl bg-[var(--input)] border border-zinc-800 flex items-center justify-between gap-4 text-sm"
               >
                 <div className="flex items-center gap-3 truncate">
-                  <Paperclip className="w-5 h-5 text-[#FFCC00] shrink-0" />
+                  <Paperclip className="w-5 h-5 text-[var(--primary)] shrink-0" />
                   <div className="truncate">
                     <p className="font-bold text-white truncate">{asset.file_name}</p>
                     <p className="text-xs text-zinc-500 uppercase">
@@ -490,7 +490,7 @@ function ProjectWorkspaceContent() {
 
       {/* TAB 5: PROJECT SPECIFICATIONS (Creative Brief) */}
       {activeTab === "brief" && (
-        <div className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-7 space-y-6 text-sm">
+        <div className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-7 space-y-6 text-sm">
           <div className="border-b border-zinc-800 pb-4">
             <h3 className="text-base font-bold text-white">Project Specifications & Preferences</h3>
             <p className="text-zinc-400 text-xs mt-1">
@@ -526,7 +526,7 @@ function ProjectWorkspaceContent() {
               {project.reference_links && project.reference_links.length > 0 && (
                 <div>
                   <span className="text-zinc-500 block text-xs font-bold uppercase tracking-wider">Reference Video Inspiration:</span>
-                  <ul className="space-y-1 mt-1 text-[#FFCC00]">
+                  <ul className="space-y-1 mt-1 text-[var(--primary)]">
                     {project.reference_links.map((link, i) => (
                       <li key={i} className="truncate">
                         <a href={link} target="_blank" rel="noreferrer" className="hover:underline">
@@ -540,7 +540,7 @@ function ProjectWorkspaceContent() {
 
               <div>
                 <span className="text-zinc-500 block text-xs font-bold uppercase tracking-wider">Extra Instructions:</span>
-                <p className="text-zinc-300 mt-1 leading-relaxed bg-[#121318] p-3.5 rounded-xl border border-zinc-800 text-xs">
+                <p className="text-zinc-300 mt-1 leading-relaxed bg-[var(--input)] p-3.5 rounded-xl border border-zinc-800 text-xs">
                   {project.extra_preferences || project.additional_notes || "None provided."}
                 </p>
               </div>
@@ -551,8 +551,8 @@ function ProjectWorkspaceContent() {
 
       {/* Modal for adding additional asset */}
       {isUploadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-          <div className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-6 max-w-md w-full space-y-5 text-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 ">
+          <div className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-6 max-w-md w-full space-y-5 text-sm">
             <h3 className="text-base font-bold text-white">Attach Additional Asset</h3>
             <form onSubmit={handleAddAssetSubmit} className="space-y-4">
               <div>
@@ -563,7 +563,7 @@ function ProjectWorkspaceContent() {
                   value={newAssetName}
                   onChange={(e) => setNewAssetName(e.target.value)}
                   placeholder="e.g. Revised_Voiceover.wav"
-                  className="w-full bg-[#121318] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--input)] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
@@ -572,7 +572,7 @@ function ProjectWorkspaceContent() {
                 <select
                   value={newAssetType}
                   onChange={(e) => setNewAssetType(e.target.value as ProjectAsset["file_type"])}
-                  className="w-full bg-[#121318] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--input)] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--primary)]"
                 >
                   <option value="voiceover">Voiceover Audio</option>
                   <option value="footage">Raw Footage / Clip</option>
@@ -590,7 +590,7 @@ function ProjectWorkspaceContent() {
                   value={newAssetUrl}
                   onChange={(e) => setNewAssetUrl(e.target.value)}
                   placeholder="https://drive.google.com/... or media link"
-                  className="w-full bg-[#121318] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFCC00]"
+                  className="w-full bg-[var(--input)] border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
 
@@ -604,7 +604,7 @@ function ProjectWorkspaceContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#FFCC00] hover:bg-[#E6B800] text-black font-extrabold text-xs uppercase tracking-wider transition"
+                  className="px-5 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-extrabold text-xs uppercase tracking-wider transition"
                 >
                   Attach File
                 </button>
@@ -621,7 +621,7 @@ export default function ProjectWorkspacePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[70vh] flex items-center justify-center bg-[#050505] text-xs text-zinc-400">
+        <div className="min-h-[70vh] flex items-center justify-center bg-[var(--background)] text-xs text-zinc-400">
           Loading project workspace...
         </div>
       }

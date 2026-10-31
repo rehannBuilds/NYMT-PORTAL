@@ -56,16 +56,16 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-16 bg-[#050505]">
+    <div className="min-h-[85vh] flex items-center justify-center px-4 py-16 bg-[var(--background)]">
       <div className="max-w-md w-full space-y-8">
         {/* Brand Header */}
         <div className="text-center space-y-3">
           <Link href="/" className="inline-flex items-center gap-2.5 group mb-1">
-            <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-[#FFCC00] group-hover:border-[#FFCC00] transition shadow-xl">
+            <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-[var(--primary)] group-hover:border-[var(--primary)] transition shadow-xl">
               <Film className="w-6 h-6" />
             </div>
           </Link>
-          <span className="text-[11px] font-bold tracking-widest text-[#FFCC00] uppercase block">
+          <span className="text-[11px] font-bold tracking-widest text-[var(--primary)] uppercase block">
             Client Portal Registration
           </span>
           <h1 className="text-3xl font-extrabold text-white tracking-tight">
@@ -86,7 +86,7 @@ export default function SignupPage() {
         {/* Form */}
         <form
           onSubmit={handleSubmit}
-          className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-7 sm:p-8 space-y-5 shadow-2xl"
+          className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-7 sm:p-8 space-y-5 shadow-2xl"
         >
           <div>
             <label className="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-2">
@@ -100,7 +100,7 @@ export default function SignupPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Jordan Smith"
-                className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] transition"
+                className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)] transition"
               />
             </div>
           </div>
@@ -116,7 +116,7 @@ export default function SignupPage() {
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 placeholder="e.g. Acme Media Corp or Channel Name"
-                className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] transition"
+                className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)] transition"
               />
             </div>
           </div>
@@ -133,7 +133,7 @@ export default function SignupPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
-                className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] transition"
+                className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)] transition"
               />
             </div>
           </div>
@@ -152,7 +152,7 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Create a secure password"
-                className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] transition"
+                className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)] transition"
               />
             </div>
           </div>
@@ -161,7 +161,7 @@ export default function SignupPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-[#FFCC00] hover:bg-[#E6B800] text-black font-extrabold text-sm tracking-wider uppercase py-3.5 rounded-xl transition shadow-lg shadow-yellow-500/10 flex items-center justify-center gap-2"
+              className="w-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-extrabold text-sm tracking-wider uppercase py-3.5 rounded-xl transition shadow-lg shadow-yellow-500/10 flex items-center justify-center gap-2"
             >
               {isLoading ? (
                 <>
@@ -179,11 +179,11 @@ export default function SignupPage() {
 
           <div className="pt-3 border-t border-zinc-800/80 space-y-1.5 text-xs text-zinc-400">
             <div className="flex items-center gap-2 text-zinc-300">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#FFCC00]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>Full browser-based video editing pipeline</span>
             </div>
             <div className="flex items-center gap-2 text-zinc-300">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#FFCC00]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>Timestamped revisions and frame scrubbing</span>
             </div>
           </div>
@@ -191,7 +191,7 @@ export default function SignupPage() {
 
         <p className="text-center text-xs text-zinc-400">
           Already have an account?{" "}
-          <Link href="/login" className="text-[#FFCC00] font-bold hover:underline">
+          <Link href="/login" className="text-[var(--primary)] font-bold hover:underline">
             Sign In here
           </Link>
         </p>

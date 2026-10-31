@@ -45,16 +45,16 @@ function LoginFormContent() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-16 bg-[#050505]">
+    <div className="min-h-[85vh] flex items-center justify-center px-4 py-16 bg-[var(--background)]">
       <div className="max-w-md w-full space-y-8">
         {/* Brand Header */}
         <div className="text-center space-y-3">
           <Link href="/" className="inline-flex items-center gap-2.5 group mb-1">
-            <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-[#FFCC00] group-hover:border-[#FFCC00] transition shadow-xl">
+            <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-[var(--primary)] group-hover:border-[var(--primary)] transition shadow-xl">
               <Film className="w-6 h-6" />
             </div>
           </Link>
-          <span className="text-[11px] font-bold tracking-widest text-[#FFCC00] uppercase block">
+          <span className="text-[11px] font-bold tracking-widest text-[var(--primary)] uppercase block">
             Client & Studio Authentication
           </span>
           <h1 className="text-3xl font-extrabold text-white tracking-tight">
@@ -74,14 +74,14 @@ function LoginFormContent() {
         {errorMessage && (
           <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3.5 text-xs text-rose-300 flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-            <span>{errorMessage}{errorMessage.toLowerCase().includes("verify") && <> <Link className="font-bold text-[#FFCC00] underline" href="/verify-email">Resend verification</Link></>}</span>
+            <span>{errorMessage}{errorMessage.toLowerCase().includes("verify") && <> <Link className="font-bold text-[var(--primary)] underline" href="/verify-email">Resend verification</Link></>}</span>
           </div>
         )}
 
         {/* Clean Login Form */}
         <form
           onSubmit={handleSubmit}
-          className="bg-[#0e0f13] border border-zinc-800 rounded-2xl p-7 sm:p-8 space-y-5 shadow-2xl"
+          className="bg-[var(--card)] border border-zinc-800 rounded-2xl p-7 sm:p-8 space-y-5 shadow-2xl"
         >
           <div>
             <label className="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-2">
@@ -96,7 +96,7 @@ function LoginFormContent() {
                 value={loginId}
                 onChange={(e) => setLoginId(e.target.value)}
                 placeholder="Your Login ID"
-                className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] transition"
+                className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)] transition"
               />
             </div>
           </div>
@@ -106,7 +106,7 @@ function LoginFormContent() {
               <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
                 Password
               </label>
-              <Link href="/forgot-password" className="text-xs font-semibold text-[#FFCC00] hover:underline">Forgot password?</Link>
+              <Link href="/forgot-password" className="text-xs font-semibold text-[var(--primary)] hover:underline">Forgot password?</Link>
             </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -117,7 +117,7 @@ function LoginFormContent() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] transition"
+                className="w-full bg-[var(--input)] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--primary)] transition"
               />
             </div>
           </div>
@@ -126,7 +126,7 @@ function LoginFormContent() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-[#FFCC00] hover:bg-[#E6B800] text-black font-extrabold text-sm tracking-wider uppercase py-3.5 rounded-xl transition shadow-lg shadow-yellow-500/10 flex items-center justify-center gap-2"
+              className="w-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-extrabold text-sm tracking-wider uppercase py-3.5 rounded-xl transition shadow-lg shadow-yellow-500/10 flex items-center justify-center gap-2"
             >
               {isLoading ? (
                 <>
@@ -146,7 +146,7 @@ function LoginFormContent() {
         {/* Register link */}
         <p className="text-center text-xs text-zinc-400">
           New client?{" "}
-          <Link href="/signup" className="text-[#FFCC00] font-bold hover:underline">
+          <Link href="/signup" className="text-[var(--primary)] font-bold hover:underline">
             Register for an editing account
           </Link>
         </p>
@@ -159,7 +159,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[85vh] flex items-center justify-center bg-[#050505] text-xs text-zinc-400">
+        <div className="min-h-[85vh] flex items-center justify-center bg-[var(--background)] text-xs text-zinc-400">
           Loading portal authentication...
         </div>
       }
