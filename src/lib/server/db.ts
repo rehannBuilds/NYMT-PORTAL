@@ -90,6 +90,7 @@ export function toPublicUser(user: StoredUser) {
   return {
     id: user.id,
     email: user.email,
+    login_id: user.login_id,
     full_name: user.full_name,
     company_name: user.company_name,
     role: user.role,

@@ -3,6 +3,7 @@ export type UserRole = "client" | "admin" | "editor";
 export interface UserProfile {
   id: string;
   email: string;
+  login_id?: string;
   full_name: string;
   company_name?: string;
   role: UserRole;
@@ -162,6 +163,7 @@ export interface ProjectVersion {
 
 export interface FeedbackComment {
   id: string;
+  client_request_id?: string;
   project_id: string;
   version_id: string;
   user_id: string;
@@ -201,6 +203,7 @@ export interface ProjectUpdate {
 
 export interface InternalAdminMessage {
   id: string;
+  client_request_id?: string;
   project_id: string;
   sender_id: string;
   sender_name: string;

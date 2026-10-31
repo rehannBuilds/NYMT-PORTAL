@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/core.test.mjs",
-    "accounts:provision-owner": "node scripts/provision-owner-accounts.mjs"
+    "accounts:provision-owner": "node scripts/provision-owner-accounts.mjs",
+    "accounts:rotate-owner-passwords": "node scripts/rotate-owner-passwords.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

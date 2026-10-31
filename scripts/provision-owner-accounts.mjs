@@ -3,10 +3,12 @@ import { pathToFileURL } from "node:url";
 import { Client } from "pg";
 
 export const OWNER_ACCOUNTS = Object.freeze([
-  { email: "videosnymt@gmail.com", full_name: "Studio Admin", role: "admin" },
-  { email: "neymattstudios@gmail.com", full_name: "Studio Editor", role: "editor" },
-  { email: "r9606063@gmail.com", full_name: "Studio Client", role: "client" },
+  { email: "videosnymt@gmail.com", full_name: "Rehan", role: "admin", login_id: "REHAN-ADMIN" },
+  { email: "neymattstudios@gmail.com", full_name: "OmniCapital", role: "editor", login_id: "OMNICAPITAL-EDITOR" },
+  { email: "r9606063@gmail.com", full_name: "OmniCapital", role: "client", login_id: "OMNICAPITAL-CLIENT" },
 ]);
+
+export const normalizeLoginId = (loginId) => loginId.trim().toUpperCase();
 
 export function hashProvisioningPassword(password, salt = randomBytes(16).toString("hex")) {
   const digest = scryptSync(password, salt, 64).toString("hex");
@@ -22,6 +24,8 @@ export function reconcileOwnerAccounts(db, newPasswordHashes, now = new Date().t
   for (const account of OWNER_ACCOUNTS) {
     let user = db.users.find((item) => item.email?.trim().toLowerCase() === account.email);
     const isNew = !user;
+    const loginOwner = db.users.find((item) => item.id !== user?.id && item.login_id && normalizeLoginId(item.login_id) === account.login_id);
+    if (loginOwner) throw new Error(`Login ID uniqueness conflict for ${account.login_id}.`);
     const hadPasswordHash = Boolean(user?.password_hash);
     if (!user) {
       const passwordHash = newPasswordHashes[account.email];
@@ -35,6 +39,8 @@ export function reconcileOwnerAccounts(db, newPasswordHashes, now = new Date().t
       db.users.push(user);
     } else {
       user.role = account.role;
+      user.full_name = account.full_name;
+      user.login_id = account.login_id;
       user.email_verified = true;
       if (!user.password_hash) {
         const passwordHash = newPasswordHashes[account.email];
@@ -44,6 +50,7 @@ export function reconcileOwnerAccounts(db, newPasswordHashes, now = new Date().t
         user.password_hash = passwordHash;
       }
     }
+    if (isNew) user.login_id = account.login_id;
     results.push({ email: account.email, role: account.role, created: isNew, passwordPreserved: !isNew && hadPasswordHash });
   }
   return results;

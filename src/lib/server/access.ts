@@ -14,7 +14,7 @@ export function sanitizeProject(user: UserProfile, project: Project): Project {
       versions: [...(project.versions || [])],
       comments: [...(project.comments || [])],
       updates: [...(project.updates || [])],
-      internal_messages: [...(project.internal_messages || [])],
+      internal_messages: [...(project.internal_messages || [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-50),
       assets: [...(project.assets || [])],
     };
   }

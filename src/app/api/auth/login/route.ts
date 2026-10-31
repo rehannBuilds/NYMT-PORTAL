@@ -1,5 +1,5 @@
-import { isValidEmail, normalizeEmail, verifyPassword } from "@/lib/server/crypto";
-import { ensureBootstrapAdmin, mutateDb, toPublicUser } from "@/lib/server/db";
+import { isValidEmail, normalizeEmail, normalizeLoginId, verifyPassword } from "@/lib/server/crypto";
+import { ensureBootstrapAdmin, readDb, toPublicUser } from "@/lib/server/db";
 import { checkRateLimit } from "@/lib/server/email";
 import { errorResponse, json } from "@/lib/server/http";
 import { createSession } from "@/lib/server/session";
@@ -18,24 +18,29 @@ export async function POST(request: Request) {
       return json({ error: "The login request must be a JSON object." }, 400);
     }
     const input = body as Record<string, unknown>;
-    if (typeof input.email !== "string" || typeof input.password !== "string") {
-      return json({ error: "Email and password must be text values." }, 400);
+    const identifier = typeof input.login_id === "string" ? input.login_id : input.email;
+    if (typeof identifier !== "string" || typeof input.password !== "string") {
+      return json({ error: "Login ID and password must be text values." }, 400);
     }
-    const email = normalizeEmail(input.email);
+    const normalizedIdentifier = identifier.includes("@") ? normalizeEmail(identifier) : normalizeLoginId(identifier);
     const password = input.password;
 
-    if (!isValidEmail(email) || !password) {
+    if (!normalizedIdentifier || !password || (identifier.includes("@") && !isValidEmail(normalizedIdentifier))) {
       return json({ error: "Invalid email or password." }, 400);
     }
 
     await ensureBootstrapAdmin();
 
-    const allowed = await checkRateLimit(`login:${email}`);
+    const allowed = await checkRateLimit(`login:${normalizedIdentifier}`);
     if (!allowed) {
       return json({ error: "Too many attempts. Please wait and try again." }, 429);
     }
 
-    const user = await mutateDb((db) => db.users.find((u) => u.email === email) || null);
+    const user = await readDb((db) => db.users.find((candidate) =>
+      identifier.includes("@")
+        ? normalizeEmail(candidate.email) === normalizedIdentifier
+        : candidate.login_id && normalizeLoginId(candidate.login_id) === normalizedIdentifier
+    ) || null);
     const valid = user ? await verifyPassword(password, user.password_hash) : false;
     if (!user || !valid) {
       return json({ error: "Invalid email or password." }, 401);

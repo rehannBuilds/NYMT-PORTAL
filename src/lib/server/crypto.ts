@@ -42,3 +42,11 @@ export function isValidEmail(email: string): boolean {
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
+
+export function normalizeLoginId(loginId: string): string {
+  return loginId.trim().toUpperCase();
+}
+
+export function isValidLoginId(loginId: string): boolean {
+  return /^[A-Z0-9][A-Z0-9._-]{2,63}$/.test(normalizeLoginId(loginId));
+}

@@ -1,5 +1,5 @@
 import { httpError } from "@/lib/server/access";
-import { isValidEmail, normalizeEmail, randomId } from "@/lib/server/crypto";
+import { isValidEmail, normalizeEmail, normalizeLoginId, randomId } from "@/lib/server/crypto";
 import { readDb, mutateDb, toPublicUser } from "@/lib/server/db";
 import { issueAccountActivation, checkRateLimit } from "@/lib/server/email";
 import { errorResponse, json } from "@/lib/server/http";
@@ -41,9 +41,14 @@ export async function POST(request: Request) {
       if (db.users.some((u) => u.email === email)) {
         throw httpError(409, "Unable to create that account.");
       }
+      const loginId = normalizeLoginId(`${email.split("@")[0]}-${randomId().slice(-8)}`);
+      if (db.users.some((existing) => existing.login_id && normalizeLoginId(existing.login_id) === loginId)) {
+        throw httpError(409, "Unable to create that account.");
+      }
       const user = {
         id: randomId("usr"),
         email,
+        login_id: loginId,
         full_name: fullName,
         company_name: company || undefined,
         role,

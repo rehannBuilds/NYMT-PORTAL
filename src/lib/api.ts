@@ -1,6 +1,6 @@
 
 import { upload as blobUpload } from "@vercel/blob/client";
-import { Project, ProjectAsset, UserProfile, UserRole } from "./types";
+import { InternalAdminMessage, Project, ProjectAsset, UserProfile, UserRole } from "./types";
 
 let activeUploadController: AbortController | null = null;
 
@@ -28,10 +28,10 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export const api = {
   me: () => request<{ user: UserProfile | null }>("/api/auth/me"),
 
-  login: (email: string, password: string) =>
+  login: (loginId: string, password: string) =>
     request<{ user: UserProfile }>("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ login_id: loginId, password }),
     }),
 
   register: (payload: {
@@ -113,9 +113,10 @@ export const api = {
       comment: string;
       timestamp_seconds: number;
       timestamp_formatted: string;
+      client_request_id?: string;
     }
   ) =>
-    request(`/api/projects/${id}/comments`, {
+    request<{ comment: import("./types").FeedbackComment }>(`/api/projects/${id}/comments`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
@@ -138,11 +139,19 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  addMessage: (id: string, message: string) =>
-    request(`/api/projects/${id}/messages`, {
+  addMessage: (id: string, message: string, clientRequestId?: string) =>
+    request<{ message: InternalAdminMessage }>(`/api/projects/${id}/messages`, {
       method: "POST",
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, client_request_id: clientRequestId }),
     }),
+
+  messages: (id: string, cursor?: { after?: string; before?: string }) => {
+    const params = new URLSearchParams();
+    if (cursor?.after) params.set("after", cursor.after);
+    if (cursor?.before) params.set("before", cursor.before);
+    const query = params.toString();
+    return request<{ messages: InternalAdminMessage[]; has_more: boolean }>(`/api/projects/${id}/messages${query ? `?${query}` : ""}`);
+  },
 
   releaseVersion: (projectId: string, versionId: string) =>
     request(`/api/projects/${projectId}/versions/${versionId}/release`, {

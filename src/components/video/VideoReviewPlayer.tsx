@@ -35,8 +35,9 @@ interface VideoReviewPlayerProps {
   onAddComment: (
     timestampSeconds: number,
     timecode: string,
-    commentText: string
-  ) => void;
+    commentText: string,
+    clientRequestId: string
+  ) => Promise<void>;
   onToggleResolveComment: (commentId: string) => void;
   onApproveVersion?: () => void;
   onRequestRevision?: () => void;
@@ -68,6 +69,9 @@ export function VideoReviewPlayer({
   const [commentTimestamp, setCommentTimestamp] = useState<number | null>(null);
   const [activeFilter, setActiveFilter] = useState<"all" | "unresolved" | "resolved">("all");
   const [hoveredComment, setHoveredComment] = useState<FeedbackComment | null>(null);
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
+  const [commentRequestId, setCommentRequestId] = useState<string | null>(null);
 
   // Reset the native media element whenever a different draft is selected.
   useEffect(() => {
@@ -79,6 +83,7 @@ export function VideoReviewPlayer({
     setCurrentTime(0);
     setDuration(currentVersion.duration_seconds || 60);
     setCommentTimestamp(null);
+    setCommentRequestId(null);
   }, [currentVersion.id, currentVersion.video_url, currentVersion.duration_seconds]);
 
   // Filter comments for current version
@@ -166,16 +171,26 @@ export function VideoReviewPlayer({
     }
   };
 
-  const handleSubmitComment = (e: React.FormEvent) => {
+  const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim()) return;
+    if (!commentText.trim() || isSubmittingComment) return;
 
     const targetSec = commentTimestamp !== null ? commentTimestamp : Math.floor(currentTime);
     const code = formatSecondsToTimecode(targetSec);
-    onAddComment(targetSec, code, commentText.trim());
-
-    setCommentText("");
-    setCommentTimestamp(null);
+    setIsSubmittingComment(true);
+    setCommentError(null);
+    const requestId = commentRequestId || crypto.randomUUID();
+    setCommentRequestId(requestId);
+    try {
+      await onAddComment(targetSec, code, commentText.trim(), requestId);
+      setCommentText("");
+      setCommentTimestamp(null);
+      setCommentRequestId(null);
+    } catch (error) {
+      setCommentError(error instanceof Error ? error.message : "Comment could not be sent. Your note is still here.");
+    } finally {
+      setIsSubmittingComment(false);
+    }
   };
 
   const handleApprove = () => {
@@ -633,17 +648,24 @@ export function VideoReviewPlayer({
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Share a clear, actionable note..."
                 rows={2}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    if (commentText.trim() && !isSubmittingComment) event.currentTarget.form?.requestSubmit();
+                  }
+                }}
                 className="flex-1 resize-none bg-[#07080a] border border-zinc-700/80 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] focus:ring-1 focus:ring-[#FFCC00]/30"
               />
               <button
                 type="submit"
-                disabled={!commentText.trim()}
+                disabled={!commentText.trim() || isSubmittingComment}
                 aria-label="Send comment"
                 className="bg-[#FFCC00] hover:bg-[#E6B800] disabled:opacity-40 text-black font-bold p-3 rounded-xl transition self-end"
               >
-                <Send className="w-3.5 h-3.5 text-black" />
+                {isSubmittingComment ? <Clock className="w-4 h-4 animate-pulse" /> : <Send className="w-3.5 h-3.5 text-black" />}
               </button>
             </div>
+            {commentError && <p role="alert" className="text-xs text-rose-300">{commentError}</p>}
           </form>
         </div>
       </div>

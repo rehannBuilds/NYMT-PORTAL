@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback, Suspense } from "react";
+import React, { useEffect, useState, useCallback, Suspense, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -10,6 +10,7 @@ import {
   ProjectStatus,
   ProjectUpdateType,
   ProjectVersion,
+  InternalAdminMessage,
   PROJECT_STATUS_CONFIG,
 } from "@/lib/types";
 import { StatusBadge } from "@/components/project/StatusBadge";
@@ -54,7 +55,41 @@ function EditorProjectWorkspaceContent() {
 
   // Internal Admin channel form
   const [internalMsg, setInternalMsg] = useState("");
+  const [messageRequestId, setMessageRequestId] = useState<string | null>(null);
   const [isSendingMsg, setIsSendingMsg] = useState(false);
+  const [hasOlderMessages, setHasOlderMessages] = useState(false);
+  const newestMessageAt = useRef("");
+
+  useEffect(() => {
+    newestMessageAt.current = (project?.internal_messages || []).reduce((newest, message) =>
+      message.created_at > newest ? message.created_at : newest, newestMessageAt.current);
+  }, [project?.internal_messages]);
+
+  useEffect(() => {
+    if (!projectId || !user?.id) return;
+    let active = true;
+    const syncMessages = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const after = newestMessageAt.current ? new Date(Date.parse(newestMessageAt.current) - 1_000).toISOString() : undefined;
+        const result = await api.messages(projectId, { after });
+        if (!active || result.messages.length === 0) return;
+        setProject((current) => {
+          if (!current) return current;
+          const byId = new Map((current.internal_messages || []).map((message) => [message.id, message]));
+          let changed = false;
+          for (const message of result.messages) {
+            if (!byId.has(message.id)) changed = true;
+            byId.set(message.id, message);
+          }
+          if (!changed) return current;
+          return { ...current, internal_messages: [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at)) };
+        });
+      } catch { /* Keep the current conversation available while temporarily offline. */ }
+    };
+    const timer = window.setInterval(() => void syncMessages(), 15_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [projectId, user?.id]);
 
   const refreshProject = useCallback(async () => {
     if (!projectId) return;
@@ -63,6 +98,7 @@ function EditorProjectWorkspaceContent() {
       const res = await api.project(projectId);
       const p = res.project;
       setProject(p);
+      setHasOlderMessages((p.internal_messages || []).length >= 50);
       if (p.versions && p.versions.length > 0) {
         setSelectedVersion((prev) => {
           if (!prev) return p.versions[p.versions.length - 1];
@@ -132,6 +168,31 @@ function EditorProjectWorkspaceContent() {
     }
   };
 
+  const handleAddComment = async (timestampSeconds: number, timestampFormatted: string, commentText: string, requestId: string) => {
+    const optimistic = {
+      id: `pending-${requestId}`, client_request_id: requestId, project_id: project.id,
+      version_id: selectedVersion?.id || "", user_id: user?.id || "",
+      author_name: user?.full_name || "You", author_role: role || "editor",
+      timestamp_seconds: Math.floor(timestampSeconds), timestamp_formatted: timestampFormatted,
+      comment: commentText, is_resolved: false, created_at: new Date().toISOString(),
+    };
+    setProject((current) => current ? { ...current, comments: [...(current.comments || []), optimistic] } : current);
+    try {
+      const result = await api.addComment(project.id, {
+        version_id: selectedVersion?.id || "", comment: commentText,
+        timestamp_seconds: timestampSeconds, timestamp_formatted: timestampFormatted,
+        client_request_id: requestId,
+      });
+      setProject((current) => current ? {
+        ...current,
+        comments: (current.comments || []).map((comment) => comment.id === optimistic.id ? result.comment : comment),
+      } : current);
+    } catch (error) {
+      setProject((current) => current ? { ...current, comments: (current.comments || []).filter((comment) => comment.id !== optimistic.id) } : current);
+      throw error;
+    }
+  };
+
   const handlePostProgressUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!updateMessage.trim() || isPostingUpdate) return;
@@ -158,15 +219,49 @@ function EditorProjectWorkspaceContent() {
     e.preventDefault();
     if (!internalMsg.trim() || isSendingMsg) return;
 
+    let pendingMessageId = "";
     try {
       setIsSendingMsg(true);
-      await api.addMessage(project.id, internalMsg.trim());
+      const messageText = internalMsg.trim();
+      const requestId = messageRequestId || crypto.randomUUID();
+      setMessageRequestId(requestId);
+      const optimistic: InternalAdminMessage = {
+        id: `pending-${requestId}`, client_request_id: requestId, project_id: project.id,
+        sender_id: user?.id || "", sender_name: user?.full_name || "You",
+        sender_role: "editor", message: messageText, created_at: new Date().toISOString(),
+      };
+      pendingMessageId = optimistic.id;
+      setProject((current) => current ? { ...current, internal_messages: [...(current.internal_messages || []), optimistic] } : current);
+      const result = await api.addMessage(project.id, messageText, requestId);
+      setProject((current) => current ? {
+        ...current,
+        internal_messages: (current.internal_messages || []).map((item) => item.id === optimistic.id ? result.message : item)
+          .sort((a, b) => a.created_at.localeCompare(b.created_at)),
+      } : current);
+      newestMessageAt.current = result.message.created_at;
       setInternalMsg("");
-      await refreshProject();
+      setMessageRequestId(null);
     } catch (err) {
+      setProject((current) => current ? { ...current, internal_messages: (current.internal_messages || []).filter((item) => item.id !== pendingMessageId) } : current);
       alert(err instanceof Error ? err.message : "Failed to send internal note");
     } finally {
       setIsSendingMsg(false);
+    }
+  };
+
+  const loadOlderMessages = async () => {
+    const oldest = project.internal_messages?.[0];
+    if (!oldest || !hasOlderMessages) return;
+    try {
+      const result = await api.messages(project.id, { before: oldest.created_at });
+      setProject((current) => current ? {
+        ...current,
+        internal_messages: [...result.messages, ...(current.internal_messages || [])]
+          .filter((message, index, all) => all.findIndex((item) => item.id === message.id) === index),
+      } : current);
+      setHasOlderMessages(result.has_more);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Could not load older messages.");
     }
   };
 
@@ -339,7 +434,7 @@ function EditorProjectWorkspaceContent() {
                 project={project}
                 currentVersion={selectedVersion}
                 onVersionSelect={(v) => setSelectedVersion(v)}
-                onAddComment={() => {}}
+                onAddComment={handleAddComment}
                 onToggleResolveComment={handleToggleResolve}
                 currentUserRole={role || "editor"}
                 currentUserName={user?.full_name || "Lead Editor"}
@@ -533,6 +628,7 @@ function EditorProjectWorkspaceContent() {
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+              {hasOlderMessages && <button type="button" onClick={() => void loadOlderMessages()} className="w-full py-2 text-xs text-[#FFCC00] hover:underline">Load earlier messages</button>}
               {(project.internal_messages || []).length === 0 ? (
                 <p className="text-neutral-500 text-center py-12 text-xs">
                   No internal notes yet between Editor and Admin.
@@ -554,12 +650,13 @@ function EditorProjectWorkspaceContent() {
             </div>
 
             <form onSubmit={handleSendAdminMessage} className="pt-3 border-t border-[#1f2229] flex gap-2 mt-auto">
-              <input
-                type="text"
+              <textarea
                 value={internalMsg}
-                onChange={(e) => setInternalMsg(e.target.value)}
+                onChange={(e) => { setInternalMsg(e.target.value); setMessageRequestId(null); }}
+                onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
+                rows={2}
                 placeholder="Message admin Marcus..."
-                className="flex-1 bg-[#050505] border border-[#1f2229] px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00]"
+                className="flex-1 resize-none bg-[#050505] border border-[#1f2229] px-3 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#FFCC00]"
               />
               <button
                 type="submit"

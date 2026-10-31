@@ -56,19 +56,16 @@ function ProjectWorkspaceContent() {
       if (res.project) {
         setProject(res.project);
         const readyVersions = (res.project.versions || []).filter((v) => v.is_client_ready);
-        if (!selectedVersion && readyVersions.length > 0) {
-          setSelectedVersion(readyVersions[readyVersions.length - 1]);
-        } else if (selectedVersion) {
-          const updatedVer = readyVersions.find((v) => v.id === selectedVersion.id);
-          setSelectedVersion(updatedVer || readyVersions[readyVersions.length - 1] || null);
-        }
+        setSelectedVersion((previous) => previous
+          ? readyVersions.find((v) => v.id === previous.id) || readyVersions[readyVersions.length - 1] || null
+          : readyVersions[readyVersions.length - 1] || null);
       }
     } catch (err) {
       console.error("Failed to fetch project:", err);
     } finally {
       setIsLoading(false);
     }
-  }, [projectId, selectedVersion]);
+  }, [projectId]);
 
   useEffect(() => {
     const firstLoad = window.setTimeout(() => void refreshProject(), 0);
@@ -108,19 +105,43 @@ function ProjectWorkspaceContent() {
   const handleAddComment = async (
     timestampSeconds: number,
     timecode: string,
-    commentText: string
+    commentText: string,
+    requestId: string
   ) => {
     if (!selectedVersion) return;
+    const optimisticComment = {
+      id: `pending-${requestId}`,
+      client_request_id: requestId,
+      project_id: project.id,
+      version_id: selectedVersion.id,
+      user_id: user?.id || "",
+      author_name: user?.full_name || "You",
+      author_role: user?.role || "client",
+      author_avatar: user?.avatar_url,
+      timestamp_seconds: Math.floor(timestampSeconds),
+      timestamp_formatted: timecode,
+      comment: commentText,
+      is_resolved: false,
+      created_at: new Date().toISOString(),
+    };
+    setProject((current) => current ? { ...current, comments: [...(current.comments || []), optimisticComment] } : current);
     try {
-      await api.addComment(project.id, {
+      const result = await api.addComment(project.id, {
         version_id: selectedVersion.id,
         comment: commentText,
         timestamp_seconds: timestampSeconds,
         timestamp_formatted: timecode,
+        client_request_id: requestId,
       });
-      await refreshProject();
+      setProject((current) => current ? {
+        ...current,
+        comments: (current.comments || []).map((comment) => comment.id === optimisticComment.id ? result.comment : comment),
+        status: current.status === "ready_for_review" ? "revision_requested" : current.status,
+      } : current);
     } catch (err) {
       console.error("Failed to add comment:", err);
+      setProject((current) => current ? { ...current, comments: (current.comments || []).filter((comment) => comment.id !== optimisticComment.id) } : current);
+      throw err;
     }
   };
 

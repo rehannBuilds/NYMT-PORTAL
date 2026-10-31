@@ -16,6 +16,7 @@ export async function POST(
     const body = await request.json();
     const commentText = String(body.comment || "").trim();
     const versionId = String(body.version_id || "");
+    const requestId = typeof body.client_request_id === "string" ? body.client_request_id.slice(0, 80) : undefined;
     const timestampSeconds = body.timestamp_seconds;
     if (!commentText || commentText.length > 5000 || !versionId) {
       return json({ error: "A comment and draft version are required." }, 400);
@@ -34,8 +35,11 @@ export async function POST(
       if (!canReviewVersion(user, version)) {
         throw httpError(403, "This draft is not available for review yet.");
       }
+      const duplicate = project.comments?.find((item) => requestId && item.client_request_id === requestId);
+      if (duplicate) return duplicate;
       const item: FeedbackComment = {
         id: randomId("comm"),
+        client_request_id: requestId,
         project_id: id,
         version_id: versionId,
         user_id: user.id,

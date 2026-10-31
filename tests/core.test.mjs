@@ -5,7 +5,8 @@ import Module from "node:module";
 import test from "node:test";
 import ts from "typescript";
 import { fileURLToPath } from "node:url";
-import { OWNER_ACCOUNTS, hashProvisioningPassword, reconcileOwnerAccounts } from "../scripts/provision-owner-accounts.mjs";
+import { OWNER_ACCOUNTS, hashProvisioningPassword, normalizeLoginId, reconcileOwnerAccounts } from "../scripts/provision-owner-accounts.mjs";
+import { hashRotationPassword, rotateOwnerAccounts, validatedConnection } from "../scripts/rotate-owner-passwords.mjs";
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,8 +48,8 @@ function loadTypeScriptWithMocks(relativePath, mocks) {
 }
 
 const responseHelpers = {
-  json(data, status = 200) {
-    return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+  json(data, status = 200, headers = {}) {
+    return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", ...headers } });
   },
   errorResponse(error) {
     return responseHelpers.json({ error: error.message || "Request failed" }, error.status || 500);
@@ -76,6 +77,8 @@ test("owner provisioning is allowlisted, idempotent, and preserves existing pass
   assert.equal(state.users.length, 3);
   assert.equal(state.users[0].role, "admin");
   assert.equal(state.users[0].email_verified, true);
+  assert.equal(state.users[0].login_id, "REHAN-ADMIN");
+  assert.equal(state.users[0].full_name, "Rehan");
   assert.equal(state.users[0].password_hash, "scrypt$existing$hash");
   assert.equal(state.projects[0].client_id, "existing-admin");
   assert.equal(state.users[1].email_verified, true);
@@ -252,14 +255,14 @@ test("registration validates input, persists an unverified client, and does not 
 
 test("login rejects unverified users and creates sessions only for verified credentials", async () => {
   const passwordHash = await crypto.hashPassword("sample-test-password-42");
-  const state = { users: [{ id: "client-a", email: "client@example.invalid", full_name: "Test", role: "client", email_verified: true, password_hash: passwordHash, session_version: 7 }] };
+  const state = { users: [{ id: "client-a", email: "client@example.invalid", login_id: "TEST-CLIENT", full_name: "Test", role: "client", email_verified: true, password_hash: passwordHash, session_version: 7 }] };
   let bootstrapCalls = 0;
   let session;
   const loginRoute = loadTypeScriptWithMocks("src/app/api/auth/login/route.ts", {
     "@/lib/server/crypto": crypto,
     "@/lib/server/db": {
       ensureBootstrapAdmin: async () => { bootstrapCalls += 1; },
-      mutateDb: async (callback) => callback(state),
+      readDb: async (callback) => callback(state),
       toPublicUser: (user) => ({ id: user.id, email: user.email, role: user.role, email_verified: user.email_verified }),
     },
     "@/lib/server/email": { checkRateLimit: async () => true },
@@ -269,7 +272,7 @@ test("login rejects unverified users and creates sessions only for verified cred
   const makeRequest = (password) => new Request("https://preview.example.invalid/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "client@example.invalid", password }),
+    body: JSON.stringify({ login_id: "  test-client  ", password }),
   });
 
   const success = await loginRoute.POST(makeRequest("sample-test-password-42"));
@@ -282,6 +285,28 @@ test("login rejects unverified users and creates sessions only for verified cred
   assert.equal(unverified.status, 403);
   assert.equal(bootstrapCalls, 2);
   assert.deepEqual(session, { userId: "client-a", version: 7 });
+});
+
+test("login IDs normalize case and whitespace and owner IDs are unique", () => {
+  assert.equal(normalizeLoginId("  omniCapital-editor "), "OMNICAPITAL-EDITOR");
+  assert.equal(new Set(OWNER_ACCOUNTS.map((account) => account.login_id)).size, 3);
+});
+
+test("owner password rotation deliberately replaces hashes while preserving account IDs and related state", async () => {
+  const state = {
+    users: OWNER_ACCOUNTS.map((account, index) => ({ id: `preserved-${index}`, email: account.email, full_name: "Old name", role: "client", password_hash: "scrypt$old$hash", session_version: 9 })),
+    projects: [{ id: "keep-project" }],
+  };
+  const hashes = Object.fromEntries(OWNER_ACCOUNTS.map((account) => [account.email, hashRotationPassword("new-test-password-42", `fixed-salt-${account.role}`)]));
+  rotateOwnerAccounts(state, hashes);
+  assert.deepEqual(state.users.map((user) => user.id), ["preserved-0", "preserved-1", "preserved-2"]);
+  assert.deepEqual(state.users.map((user) => user.login_id), ["REHAN-ADMIN", "OMNICAPITAL-EDITOR", "OMNICAPITAL-CLIENT"]);
+  assert.equal(state.users[0].password_hash, hashes[OWNER_ACCOUNTS[0].email]);
+  assert.equal(state.users[0].session_version, 10);
+  assert.deepEqual(state.projects, [{ id: "keep-project" }]);
+  assert.equal(await crypto.verifyPassword("new-test-password-42", state.users[0].password_hash), true);
+  assert.throws(() => validatedConnection("postgres://u:p@wrong.example/db", "expected.example", "db"), /hostname mismatch/);
+  assert.throws(() => rotateOwnerAccounts(state, {}), /secure hash/);
 });
 
 test("verification tokens are hashed, expire, activate once, and establish a session", async () => {
@@ -424,13 +449,18 @@ test("comment API persists version-specific timestamps and rejects unreleased dr
     body: JSON.stringify(payload),
   });
   const context = { params: Promise.resolve({ id: "project-a" }) };
-  const created = await commentRoute.POST(makeRequest({ version_id: "v1", comment: "Trim this cut", timestamp_seconds: 65.9 }), context);
+  const payload = { version_id: "v1", comment: "Trim this cut", timestamp_seconds: 65.9, client_request_id: "req-1" };
+  const created = await commentRoute.POST(makeRequest(payload), context);
   const createdBody = await created.json();
   assert.equal(created.status, 201);
   assert.equal(createdBody.comment.version_id, "v1");
   assert.equal(createdBody.comment.timestamp_seconds, 65);
   assert.equal(createdBody.comment.timestamp_formatted, "1:05");
   assert.equal(state.projects[0].status, "revision_requested");
+  const retry = await commentRoute.POST(makeRequest(payload), context);
+  assert.equal(retry.status, 201);
+  assert.equal((await retry.json()).comment.id, createdBody.comment.id);
+  assert.equal(state.projects[0].comments.length, 1);
 
   const unreleased = await commentRoute.POST(makeRequest({ version_id: "v2", comment: "Private draft", timestamp_seconds: 2 }), context);
   assert.equal(unreleased.status, 403);
@@ -440,6 +470,40 @@ test("comment API persists version-specific timestamps and rejects unreleased dr
   const otherClient = await commentRoute.POST(makeRequest({ version_id: "v1", comment: "Not mine", timestamp_seconds: 2 }), context);
   assert.equal(otherClient.status, 404);
   assert.equal(state.projects[0].comments.length, 1);
+});
+
+test("internal messages are idempotent, role-limited, and sync incrementally in chronological order", async () => {
+  const state = { projects: [{ ...structuredClone(project), internal_messages: [] }] };
+  let currentUser = editorA;
+  const messagesRoute = loadTypeScriptWithMocks("src/app/api/projects/[id]/messages/route.ts", {
+    "@/lib/server/access": access,
+    "@/lib/server/crypto": { ...crypto, randomId: () => "message-1" },
+    "@/lib/server/db": {
+      mutateDb: async (callback) => callback(state),
+      readDb: async (callback) => callback(state),
+    },
+    "@/lib/server/http": responseHelpers,
+    "@/lib/server/session": { requireUser: async () => currentUser },
+  });
+  const context = { params: Promise.resolve({ id: "project-a" }) };
+  const payload = { message: "Review is ready", client_request_id: "message-request-1" };
+  const makePost = () => new Request("https://preview.example.invalid/api/projects/project-a/messages", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  });
+  const first = await messagesRoute.POST(makePost(), context);
+  const firstBody = await first.json();
+  assert.equal(first.status, 201);
+  const retry = await messagesRoute.POST(makePost(), context);
+  assert.equal((await retry.json()).message.id, firstBody.message.id);
+  assert.equal(state.projects[0].internal_messages.length, 1);
+
+  const since = new Date(Date.now() - 60_000).toISOString();
+  const update = await messagesRoute.GET(new Request(`https://preview.example.invalid/api/projects/project-a/messages?after=${encodeURIComponent(since)}`), context);
+  assert.deepEqual((await update.json()).messages.map((message) => message.id), [firstBody.message.id]);
+  assert.ok(update.headers.get("Server-Timing"));
+  currentUser = clientA;
+  const denied = await messagesRoute.GET(new Request("https://preview.example.invalid/api/projects/project-a/messages"), context);
+  assert.equal(denied.status, 403);
 });
 
 test("version API preserves history, keeps editor drafts internal, and releases admin finals", async () => {

@@ -1,4 +1,4 @@
-import { hashPassword, isValidEmail, normalizeEmail, randomId } from "@/lib/server/crypto";
+import { hashPassword, isValidEmail, normalizeEmail, normalizeLoginId, randomId } from "@/lib/server/crypto";
 import { ensureBootstrapAdmin, mutateDb, toPublicUser } from "@/lib/server/db";
 import { checkRateLimit, issueVerification } from "@/lib/server/email";
 import { errorResponse, json } from "@/lib/server/http";
@@ -53,9 +53,14 @@ export async function POST(request: Request) {
       if (db.users.some((u) => u.email === email)) {
         return { duplicate: true as const, user: null };
       }
+      const loginId = normalizeLoginId(`${email.split("@")[0]}-${randomId().slice(-8)}`);
+      if (db.users.some((existing) => existing.login_id && normalizeLoginId(existing.login_id) === loginId)) {
+        return { duplicate: true as const, user: null };
+      }
       const user = {
         id: randomId("usr"),
         email,
+        login_id: loginId,
         full_name: fullName,
         company_name: company || undefined,
         role: "client" as const,

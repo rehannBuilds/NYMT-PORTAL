@@ -8,7 +8,7 @@ import { dashboardForRole } from "@/lib/auth-routing";
 import {
   Film,
   Lock,
-  Mail,
+  UserRound,
   ArrowRight,
   AlertCircle,
   Loader2,
@@ -21,24 +21,24 @@ function LoginFormContent() {
 
   const { login } = useAuth();
 
-  const [email, setEmail] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) return;
+    if (!loginId || !password) return;
 
     setIsLoading(true);
     setErrorMessage(null);
 
     try {
-      const loggedUser = await login(email.trim(), password);
+      const loggedUser = await login(loginId.trim(), password);
       // The server role is authoritative; clients always enter their own workspace.
       router.push(dashboardForRole(loggedUser.role));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Invalid email or password.";
+      const msg = err instanceof Error ? err.message : "Invalid Login ID or password.";
       setErrorMessage(msg);
       setIsLoading(false);
     }
@@ -74,7 +74,7 @@ function LoginFormContent() {
         {errorMessage && (
           <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3.5 text-xs text-rose-300 flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-            <span>{errorMessage}{errorMessage.toLowerCase().includes("verify") && <> <Link className="font-bold text-[#FFCC00] underline" href={`/verify-email?email=${encodeURIComponent(email)}`}>Resend verification</Link></>}</span>
+            <span>{errorMessage}{errorMessage.toLowerCase().includes("verify") && <> <Link className="font-bold text-[#FFCC00] underline" href="/verify-email">Resend verification</Link></>}</span>
           </div>
         )}
 
@@ -85,17 +85,17 @@ function LoginFormContent() {
         >
           <div>
             <label className="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-2">
-              Email Address
+              Login ID
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <UserRound className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type="email"
+                type="text"
                 required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@company.com"
+                autoComplete="username"
+                value={loginId}
+                onChange={(e) => setLoginId(e.target.value)}
+                placeholder="Your Login ID"
                 className="w-full bg-[#121318] border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] transition"
               />
             </div>
