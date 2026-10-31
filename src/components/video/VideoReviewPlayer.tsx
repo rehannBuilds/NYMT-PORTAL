@@ -69,6 +69,18 @@ export function VideoReviewPlayer({
   const [activeFilter, setActiveFilter] = useState<"all" | "unresolved" | "resolved">("all");
   const [hoveredComment, setHoveredComment] = useState<FeedbackComment | null>(null);
 
+  // Reset the native media element whenever a different draft is selected.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.pause();
+    video.currentTime = 0;
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(currentVersion.duration_seconds || 60);
+    setCommentTimestamp(null);
+  }, [currentVersion.id, currentVersion.video_url, currentVersion.duration_seconds]);
+
   // Filter comments for current version
   const versionComments = (project.comments || []).filter(
     (c) => c.version_id === currentVersion.id
@@ -92,14 +104,17 @@ export function VideoReviewPlayer({
     }
   };
 
-  const togglePlay = () => {
+  const togglePlay = async () => {
     if (!videoRef.current) return;
     if (isPlaying) {
       videoRef.current.pause();
       setIsPlaying(false);
     } else {
-      videoRef.current.play();
-      setIsPlaying(true);
+      try {
+        await videoRef.current.play();
+      } catch {
+        setIsPlaying(false);
+      }
     }
   };
 
@@ -281,13 +296,14 @@ export function VideoReviewPlayer({
         <div className="lg:col-span-2 space-y-2.5">
           <div
             ref={containerRef}
-            className="relative bg-black rounded-xl overflow-hidden border border-slate-800 flex flex-col justify-center items-center group"
+            className="relative bg-black rounded-2xl overflow-hidden border border-slate-800 flex flex-col justify-center items-center group"
             style={{
               minHeight: isVertical ? "500px" : "380px",
             }}
           >
             {/* HTML5 Video Element */}
             <video
+              key={currentVersion.id}
               ref={videoRef}
               src={currentVersion.video_url}
               className={`w-full max-h-[65vh] object-contain cursor-pointer ${
@@ -296,6 +312,8 @@ export function VideoReviewPlayer({
               onClick={togglePlay}
               onLoadedMetadata={handleLoadedMetadata}
               onTimeUpdate={handleTimeUpdate}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
               onEnded={() => setIsPlaying(false)}
               playsInline
             />
@@ -317,7 +335,8 @@ export function VideoReviewPlayer({
                 {versionComments.map((c) => {
                   const leftPercent = (c.timestamp_seconds / (duration || 1)) * 100;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={c.id}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -325,6 +344,7 @@ export function VideoReviewPlayer({
                       }}
                       onMouseEnter={() => setHoveredComment(c)}
                       onMouseLeave={() => setHoveredComment(null)}
+                      aria-label={`Jump to comment at ${c.timestamp_formatted}`}
                       className={`absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full z-20 cursor-pointer transition-transform hover:scale-150 ${
                         c.is_resolved
                           ? "bg-emerald-400 ring-2 ring-emerald-500/40"
@@ -342,7 +362,8 @@ export function VideoReviewPlayer({
                   step={0.1}
                   value={currentTime}
                   onChange={handleSeekChange}
-                  className="w-full h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-[#FFCC00] relative z-10"
+                  aria-label="Seek video"
+                  className="w-full h-2 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-[#FFCC00] relative z-10 touch-pan-x"
                 />
 
                 {hoveredComment && (
@@ -462,7 +483,7 @@ export function VideoReviewPlayer({
         </div>
 
         {/* Right Column: Timestamp Comments & Actionable Checklist */}
-        <div className="bg-[#0e0f13] border border-zinc-800 rounded-xl p-4 flex flex-col h-[490px]">
+            <div className="bg-[#0e0f13] border border-zinc-800 rounded-xl p-4 flex flex-col min-h-[420px] h-[min(70vh,620px)]">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5 mb-2.5">
             <div>
               <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
@@ -506,7 +527,7 @@ export function VideoReviewPlayer({
           </div>
 
           {/* Comments scrollable list */}
-          <div className="flex-1 overflow-y-auto space-y-2 pr-1 text-xs">
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1 text-xs">
             {filteredComments.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-4 text-zinc-500">
                 <Clock className="w-6 h-6 mb-2 opacity-40 text-[#FFCC00]" />
@@ -607,17 +628,18 @@ export function VideoReviewPlayer({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <input
-                type="text"
+              <textarea
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
-                placeholder="Type revision comment..."
-                className="flex-1 bg-[#07080a] border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00]"
+                placeholder="Share a clear, actionable note..."
+                rows={2}
+                className="flex-1 resize-none bg-[#07080a] border border-zinc-700/80 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFCC00] focus:ring-1 focus:ring-[#FFCC00]/30"
               />
               <button
                 type="submit"
                 disabled={!commentText.trim()}
-                className="bg-[#FFCC00] hover:bg-[#E6B800] disabled:opacity-40 text-black font-bold p-2 rounded-lg transition"
+                aria-label="Send comment"
+                className="bg-[#FFCC00] hover:bg-[#E6B800] disabled:opacity-40 text-black font-bold p-3 rounded-xl transition self-end"
               >
                 <Send className="w-3.5 h-3.5 text-black" />
               </button>

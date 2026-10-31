@@ -11,8 +11,6 @@ import {
   X,
   RefreshCw,
   FileVideo,
-  Clock,
-  Sparkles,
 } from "lucide-react";
 
 interface DraftUploadZoneProps {
@@ -44,6 +42,7 @@ export function DraftUploadZone({
     "idle" | "uploading" | "success" | "error"
   >("idle");
   const [progress, setProgress] = useState(0);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -115,6 +114,7 @@ export function DraftUploadZone({
     abortUpload();
     setUploadState("idle");
     setProgress(0);
+    setIsSavingDraft(false);
   };
 
   const handleStartUpload = async () => {
@@ -122,6 +122,7 @@ export function DraftUploadZone({
 
     setUploadState("uploading");
     setProgress(0);
+    setIsSavingDraft(false);
     setErrorMessage(null);
 
     try {
@@ -134,6 +135,7 @@ export function DraftUploadZone({
       );
 
       // 2. Persist the draft version in database
+      setIsSavingDraft(true);
       await api.addVersion(projectId, {
         version_title: draftTitle.trim() || `Draft ${nextVersionNumber}`,
         storage_key: uploadRes.storage_key,
@@ -157,6 +159,11 @@ export function DraftUploadZone({
         onDraftUploaded();
       }, 1500);
     } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") {
+        setUploadState("idle");
+        setProgress(0);
+        return;
+      }
       const msg = err instanceof Error ? err.message : "Failed to upload draft.";
       setErrorMessage(msg);
       setUploadState("error");
@@ -321,10 +328,19 @@ export function DraftUploadZone({
           {uploadState === "uploading" && (
             <div className="space-y-2 pt-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-zinc-300 font-medium">Uploading video file...</span>
+                <span className="text-zinc-300 font-medium" aria-live="polite">
+                  {isSavingDraft ? "Saving draft details..." : progress >= 100 ? "Finalizing upload..." : "Uploading video file..."}
+                </span>
                 <span className="text-[#FFCC00] font-bold">{progress}%</span>
               </div>
-              <div className="w-full bg-zinc-800 rounded-full h-2.5 overflow-hidden">
+              <div
+                className="w-full bg-zinc-800 rounded-full h-2.5 overflow-hidden"
+                role="progressbar"
+                aria-label="Video upload progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+              >
                 <div
                   className="bg-[#FFCC00] h-full transition-all duration-150"
                   style={{ width: `${progress}%` }}
